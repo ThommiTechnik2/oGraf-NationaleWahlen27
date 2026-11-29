@@ -14,17 +14,21 @@
 Läuft Companion einmal auf einem anderen Rechner als der Grafik-Server: in Companion bei den Tasten bzw. im Trigger
 `127.0.0.1` durch die IP des Grafik-Rechners ersetzen (oder Bescheid geben, dann passe ich den Export an).
 
+> 29.11.2026: Seite 6 «Wahlen Programmhinweise» und die Menü-Taste PROGRAMMHINWEISE eingefügt (6 Variablen `ph_…`
+> und die passenden Abfragen im Trigger). Der Stand davor liegt als `Wahlen2027_vor_Programmhinweise.companionconfig` daneben.
+
 ## Inhalt
 
 | Seite | Tasten |
 |---|---|
-| **Menu** (1) | BAUCHBINDEN, KANTON, SCHWEIZ, VIDEOWAND – springt auf die jeweilige Seite |
+| **Menu** (1) | BAUCHBINDEN, KANTON, SCHWEIZ, VIDEOWAND, PROGRAMMHINWEISE – springt auf die jeweilige Seite |
 | **Wahlen Kanton** (2) | 26 Kantone (blau = gewählt, rot = auf Sendung), EIN, WEITER, ZURÜCK, AUS, MENU, LEEREN |
 | **Wahlen Schweiz** (3) | EIN, WEITER, ZURÜCK, AUS, VON VORNE, DATEN NEU, LEEREN, Anzeige · SEITE 1–8 mit Parteien (rot = auf Sendung, orange = nächster Start) · ◀ KANTON, MENU |
 | **Wahlen Videowand** (5) | wie Schweiz, für die Videowand National: EIN, WEITER (nächste Partei), ZURÜCK, AUS, VON VORNE, DATEN NEU, LEEREN, Anzeige («ab FDP») · SEITE 1–8 mit Parteien · MENU |
+| **Wahlen Programmhinweise** (6) | EIN, WEITER (nächste Zeile, nach der letzten aus), AUS, SCHRITTWEISE an/aus, LEEREN, Anzeige («ON AIR 1 / 2») · AUTO 1/2/3 Zeilen, GRIST NEU · Zeile 1–3 (nur Anzeige) · MENU |
 | **Wahlen Bauchbinden** (4) | 24 Namen aus der Liste (blau = gewählt, rot = auf Sendung) · SEITE ▶, ▲ VORH., ▼ NÄCHSTE, EIN, AUS, AUTO-AUS, MENU, LEEREN |
 
-Dazu: Verbindung **Wahlen2027** (Modul «Generic HTTP»), 44 Benutzervariablen und ein Trigger
+Dazu: Verbindung **Wahlen2027** (Modul «Generic HTTP»), 66 Benutzervariablen und ein Trigger
 **«Wahlen 2027: Zustand holen»**, der jede Sekunde Beschriftungen und Farben vom Grafik-Server holt.
 Läuft der Grafik-Server nicht, bleiben die Tasten einfach grau – nichts stürzt ab.
 

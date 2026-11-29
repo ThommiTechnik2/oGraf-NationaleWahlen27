@@ -1,0 +1,59 @@
+{
+  "$schema": "https://ograf.ebu.io/v1/specification/json-schemas/graphics/schema.json",
+  "id": "wahlen2027-programmhinweis",
+  "version": "1.0.0",
+  "name": "Wahlen 2027 – Programmhinweis",
+  "description": "Programmhinweise unten links ab Bildrand, bis zu drei Zeilen: Zeit weiss auf Rot, Titel dunkel auf Hellgrau. Einblendung wie bei der Bauchbinde mit weisser Kontur um das Zeitfeld. Mit «schrittweise» bringt jeder playAction die nächste Zeile, nach der letzten blendet der nächste playAction aus. stopAction blendet aus, updateAction tauscht Texte auch auf Sendung.",
+  "author": {
+    "name": "Wahlen 2027"
+  },
+  "main": "graphic.mjs",
+  "supportsRealTime": true,
+  "supportsNonRealTime": false,
+  "stepCount": -1,
+  "thumbnails": [
+    {
+      "file": "thumbnails/1920x1080.png",
+      "resolution": { "width": 1920, "height": 1080 }
+    }
+  ],
+  "renderRequirements": [
+    {
+      "resolution": { "width": { "ideal": 1920 }, "height": { "ideal": 1080 } },
+      "frameRate": { "ideal": 50 }
+    }
+  ],
+  "actionDurations": [
+    { "type": "playAction", "duration": 470 },
+    { "type": "stopAction", "duration": 180 },
+    { "type": "updateAction", "duration": 420 }
+  ],
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "zeit1": { "type": "string", "label": "Zeile 1: Zeit", "gddType": "single-line", "order": 1, "default": "13:20" },
+      "titel1": { "type": "string", "label": "Zeile 1: Titel", "gddType": "single-line", "order": 2, "default": "Erste Stimmen aus dem Bundeshaus" },
+      "zeit2": { "type": "string", "label": "Zeile 2: Zeit", "gddType": "single-line", "order": 3, "default": "16:00" },
+      "titel2": { "type": "string", "label": "Zeile 2: Titel", "description": "Leer: Zeile entfällt.", "gddType": "single-line", "order": 4, "default": "Erste Nationale Hochrechnung" },
+      "zeit3": { "type": "string", "label": "Zeile 3: Zeit", "gddType": "single-line", "order": 5, "default": "" },
+      "titel3": { "type": "string", "label": "Zeile 3: Titel", "description": "Leer: Zeile entfällt.", "gddType": "single-line", "order": 6, "default": "" },
+      "schrittweise": {
+        "type": "boolean",
+        "label": "Zeilen schrittweise",
+        "description": "Ein: jeder playAction bringt die nächste Zeile. Aus: alle Zeilen auf einmal.",
+        "order": 7,
+        "default": true
+      },
+      "farbe": {
+        "type": "string",
+        "label": "Farbe Zeitfeld",
+        "description": "Standard SRF-Rot #a80a18. Kleinbuchstaben.",
+        "gddType": "color-rrggbb",
+        "pattern": "^#[0-9a-f]{6}$",
+        "order": 8,
+        "default": "#a80a18"
+      }
+    }
+  }
+}

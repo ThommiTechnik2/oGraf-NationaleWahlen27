@@ -696,6 +696,182 @@ BAUCHBINDEN = None
 
 
 # =============================================================================
+# Programmhinweise (Layer der Bauchbinden: beide teilen sich den Platz unten links)
+# =============================================================================
+class ProgrammhinweisController(OgrafKlient):
+    """Bis zu drei Programmhinweise (Zeit + Titel) aus Grist oder von Hand. Ein, Weiter (nächste Zeile), Aus."""
+
+    GRAFIK = "wahlen2027-programmhinweis"
+    MAX = 3
+
+    def __init__(self):
+        self.layer = ARGS.layer_bauchbinde
+        self.lock = threading.RLock()
+        self.liste = []              # freigegebene Programmhinweise aus Grist
+        self.zeilen = []             # Auswahl für die Grafik: [{id, zeit, titel}], höchstens MAX
+        self.auto = True             # Auswahl folgt Grist (die ersten «anzahl» Einträge)
+        self.anzahl = 2
+        self.schrittweise = True
+        self.instanz = None
+        self.auf_sendung = False
+        self.schritt = None          # 0-basiert: wie viele Zeilen (minus 1) auf Sendung sind
+        self.gesendet = None
+        self.meldung = ""
+
+    # ---------- Auswahl ----------
+    def liste_laden(self):
+        with self.lock:
+            a = wahlen_api("programmhinweise", lang=ARGS.sprache)
+            self.liste = [{"id": r["id"], "zeit": r.get("zeit") or "", "titel": r.get("titel") or ""}
+                          for r in a.get("daten", []) if r.get("titel")]
+            if self.auto:
+                self.zeilen = [dict(e) for e in self.liste[:self.anzahl]]
+            else:   # von Hand gewählte Grist-Einträge mit dem aktuellen Text nachführen
+                nach_id = {e["id"]: e for e in self.liste}
+                self.zeilen = [dict(nach_id[z["id"]]) if z.get("id") in nach_id else z for z in self.zeilen]
+            self.meldung = "" if self.liste else "Keine freigegebenen Programmhinweise (Grist: Programmhinweise, «Freigegeben»)"
+        return self.zustand()
+
+    def auto_setzen(self, anzahl=None):
+        with self.lock:
+            if anzahl is not None:
+                self.anzahl = max(1, min(self.MAX, int(anzahl)))
+            self.auto = True
+            self.zeilen = [dict(e) for e in self.liste[:self.anzahl]]
+            return self._nachfuehren()
+
+    def zeilen_setzen(self, zeilen):
+        """Auswahl von Hand: Liste von {zeit, titel} oder {id} (Grist-Eintrag)."""
+        nach_id = {e["id"]: e for e in self.liste}
+        neu = []
+        for z in (zeilen or [])[:self.MAX]:
+            if z.get("id") not in (None, "") and str(z["id"]).isdigit() and int(z["id"]) in nach_id:
+                neu.append(dict(nach_id[int(z["id"])]))
+            elif str(z.get("titel") or "").strip():
+                neu.append({"id": None, "zeit": str(z.get("zeit") or "").strip(), "titel": str(z["titel"]).strip()})
+        with self.lock:
+            self.auto = False
+            self.zeilen = neu
+            return self._nachfuehren()
+
+    def hinzufuegen(self, eintrag_id):
+        with self.lock:
+            e = next((e for e in self.liste if e["id"] == eintrag_id), None)
+            if not e:
+                raise ServerFehler(404, f"Programmhinweis {eintrag_id} nicht gefunden")
+            if len(self.zeilen) >= self.MAX:
+                raise ServerFehler(409, f"Höchstens {self.MAX} Zeilen")
+            return self.zeilen_setzen(self.zeilen + [e])
+
+    def entfernen(self, nummer):
+        with self.lock:
+            if not (1 <= nummer <= len(self.zeilen)):
+                raise ServerFehler(404, f"Keine Zeile {nummer}")
+            return self.zeilen_setzen(self.zeilen[:nummer - 1] + self.zeilen[nummer:])
+
+    def schrittweise_setzen(self, wert):
+        with self.lock:
+            self.schrittweise = bool(wert)
+            return self._nachfuehren()
+
+    # ---------- Sendung ----------
+    def _daten(self):
+        d = {"schrittweise": self.schrittweise}
+        for i in range(self.MAX):
+            z = self.zeilen[i] if i < len(self.zeilen) else {}
+            d[f"zeit{i + 1}"], d[f"titel{i + 1}"] = z.get("zeit", ""), z.get("titel", "")
+        return d
+
+    def _nachfuehren(self):
+        """Auf Sendung: geänderte Auswahl/Texte gleich in die Grafik (updateAction)."""
+        neu = json.dumps(self._daten(), sort_keys=True)
+        if self.auf_sendung and self.instanz and neu != self.gesendet:
+            if not self.zeilen:
+                return self.aus()
+            r = self._api("POST", self._instanz_pfad("updateAction"),
+                          {"renderTarget": self._ziel(), "graphicInstanceId": self.instanz, "params": {"data": self._daten()}})
+            self.gesendet = neu
+            if "currentStep" in r:
+                self.schritt = r.get("currentStep")
+        return self.zustand()
+
+    def ein(self):
+        with self.lock:
+            if not self.zeilen:
+                raise ServerFehler(409, "Keine Programmhinweise ausgewählt")
+            if self.auf_sendung:
+                return self._nachfuehren()
+            self._layer_uebernehmen()
+            r = self._api("POST", self._instanz_pfad("load"),
+                          {"renderTarget": self._ziel(), "graphicId": self.GRAFIK, "params": {"data": self._daten()}})
+            self.instanz = r["graphicInstanceId"]
+            r = self._api("POST", self._instanz_pfad("playAction"),
+                          {"renderTarget": self._ziel(), "graphicInstanceId": self.instanz, "params": {"goto": 0}})
+            self.schritt = r.get("currentStep", 0)
+            self.auf_sendung = True
+            self.gesendet = json.dumps(self._daten(), sort_keys=True)
+        return self.zustand()
+
+    def weiter(self):
+        """Nicht auf Sendung: Ein. Auf Sendung: nächste Zeile; nach der letzten Zeile: Aus."""
+        with self.lock:
+            if not self.auf_sendung or not self.instanz:
+                return self.ein()
+            r = self._api("POST", self._instanz_pfad("playAction"),
+                          {"renderTarget": self._ziel(), "graphicInstanceId": self.instanz, "params": {"delta": 1}})
+            self.schritt = r.get("currentStep")
+            if self.schritt is None:
+                self.auf_sendung = False
+        return self.zustand()
+
+    def umschalten(self):
+        return self.aus() if self.auf_sendung else self.ein()
+
+    def aus(self, sofort=False):
+        with self.lock:
+            if self.instanz and self.auf_sendung:
+                self._api("POST", self._instanz_pfad("stopAction"),
+                          {"renderTarget": self._ziel(), "graphicInstanceId": self.instanz,
+                           "params": {"skipAnimation": sofort}})
+            self.auf_sendung, self.schritt = False, None
+        return self.zustand()
+
+    def leeren(self):
+        with self.lock:
+            self._api("PUT", self._instanz_pfad("clear"), {"renderTarget": self._ziel()})
+            self.instanz, self.auf_sendung, self.schritt = None, False, None
+        return self.zustand()
+
+    def sichtbar(self):
+        """Anzahl Zeilen auf Sendung."""
+        if not self.auf_sendung or self.schritt is None:
+            return 0
+        return len(self.zeilen) if not self.schrittweise else min(len(self.zeilen), self.schritt + 1)
+
+    def zustand(self):
+        return {"liste": self.liste, "zeilen": self.zeilen, "auto": self.auto, "anzahl": self.anzahl,
+                "schrittweise": self.schrittweise, "auf_sendung": self.auf_sendung, "schritt": self.schritt,
+                "sichtbar": self.sichtbar(), "meldung": self.meldung, "renderer_verbunden": RENDERER.verbunden(),
+                "jahr": ARGS.jahr, "sprache": ARGS.sprache, "layer": self.layer}
+
+    def zeitgeber(self):
+        """Grist-Änderungen regelmässig übernehmen (auf Sendung auch in die Grafik)."""
+        while True:
+            time.sleep(ARGS.intervall)
+            try:
+                with self.lock:
+                    self.liste_laden()
+                    self._nachfuehren()
+            except ServerFehler as e:
+                self.meldung = e.meldung
+            except Exception as e:   # Zeitgeber darf nie sterben
+                self.meldung = str(e)
+
+
+PROGRAMMHINWEIS = None
+
+
+# =============================================================================
 # 5. Controller Hochrechnung Schweiz (mit Fortsetzen nach kurzfristigem Ausblenden)
 # =============================================================================
 def seiten_grenzen(anzahl, seiten, pro_seite=3):
@@ -1182,6 +1358,21 @@ def stream_deck_wert(name):
             return "ON AIR\n" + (f"{w:.1f}%" if w is not None else "")
         w = (BETEILIGUNG.meta or {}).get("modus")
         return "BEREIT" if (BETEILIGUNG.daten or {}).get("wert") is not None else "KEIN WERT"
+    if name == "ph_onair":
+        return an(PROGRAMMHINWEIS.auf_sendung)
+    if name == "ph_anzeige":
+        p = PROGRAMMHINWEIS
+        n = len(p.zeilen)
+        if p.auf_sendung:
+            return f"ON AIR\n{p.sichtbar()} / {n}"
+        return f"BEREIT\n{n} Zeile{'n' if n != 1 else ''}" if n else "KEINE\nAUSWAHL"
+    if name == "ph_schrittweise":
+        return "an" if PROGRAMMHINWEIS.schrittweise else "aus"
+    m = re.fullmatch(r"ph_zeile_(\d)", name)
+    if m:
+        i = int(m.group(1)) - 1
+        z = PROGRAMMHINWEIS.zeilen[i] if i < len(PROGRAMMHINWEIS.zeilen) else None
+        return f"{z['zeit']} {z['titel']}".strip() if z else ""
     if name == "bb_onair":
         return an(b.auf_sendung)
     if name == "bb_seite":
@@ -1356,6 +1547,9 @@ def system_zustand():
             "beteiligung": {"an": BETEILIGUNG.auf_sendung, "text": ((BETEILIGUNG.daten or {}).get("wert")
                             if BETEILIGUNG.auf_sendung else None), "layer": BETEILIGUNG.layer},
             "auszaehlung": {"an": AUSZAEHLUNG.auf_sendung, "text": None, "layer": AUSZAEHLUNG.layer},
+            "programmhinweis": {"an": PROGRAMMHINWEIS.auf_sendung,
+                                "text": (f"{PROGRAMMHINWEIS.sichtbar()} von {len(PROGRAMMHINWEIS.zeilen)} Zeilen"
+                                         if PROGRAMMHINWEIS.auf_sendung else None), "layer": PROGRAMMHINWEIS.layer},
             "bauchbinde": {"an": b.auf_sendung, "text": (b.eintrag_auf_sendung or {}).get("zeile1") if b.auf_sendung else None,
                            "layer": b.layer},
         },
@@ -1508,6 +1702,12 @@ class Handler(BaseHTTPRequestHandler):
                 rest = pfad[len("/sd/ch/"):] if pfad.startswith("/sd/ch/") else pfad[len("/controller/api/ch/"):]
                 body = self._body() if methode == "POST" else {}
                 return self._steuerung_ch(rest, {**query, **{k: str(v) for k, v in body.items()}})
+            if pfad == "/controller/programmhinweise" and methode == "GET":
+                return self._datei(os.path.join(HIER, "controller_programmhinweise.html"))
+            if pfad.startswith("/sd/ph/") or pfad.startswith("/controller/api/ph/"):
+                rest = pfad[len("/sd/ph/"):] if pfad.startswith("/sd/ph/") else pfad[len("/controller/api/ph/"):]
+                body = self._body() if methode == "POST" else {}
+                return self._steuerung_ph(rest, query, body)
             if pfad == "/controller/bauchbinden" and methode == "GET":
                 return self._datei(os.path.join(HIER, "controller_bauchbinden.html"))
             if pfad.startswith("/sd/wert/") and methode == "GET":
@@ -1681,6 +1881,43 @@ class Handler(BaseHTTPRequestHandler):
             return self._text(f"{'ON AIR' if z['auf_sendung'] else 'bereit'}\n{(e or {}).get('zeile1', '-')}")
         return self._json(200, z)
 
+    def _steuerung_ph(self, befehl, query, body):
+        """Programmhinweise: gleiche Befehle für Web-Controller (/controller/api/ph/...) und Stream Deck (/sd/ph/...)."""
+        c = PROGRAMMHINWEIS
+        t = befehl.strip("/").split("/")
+        b, arg = t[0], (t[1] if len(t) > 1 else None)
+        zahl = lambda x: int(x) if x is not None and x.isdigit() else None
+        if b == "ein":
+            z = c.ein()
+        elif b == "weiter":
+            z = c.weiter()
+        elif b == "aus":
+            z = c.aus(sofort=query.get("sofort") == "1")
+        elif b == "umschalten":
+            z = c.umschalten()
+        elif b == "schrittweise":
+            wert = {"an": True, "1": True, "aus": False, "0": False}.get(arg or "", not c.schrittweise)
+            z = c.schrittweise_setzen(wert)
+        elif b == "auto":
+            z = c.auto_setzen(zahl(arg) or zahl(query.get("anzahl")))
+        elif b == "zeilen" and isinstance(body, dict) and "zeilen" in body:
+            z = c.zeilen_setzen(body.get("zeilen"))
+        elif b == "dazu" and zahl(arg) is not None:
+            z = c.hinzufuegen(zahl(arg))
+        elif b == "weg" and zahl(arg):
+            z = c.entfernen(zahl(arg))
+        elif b == "liste":
+            z = c.liste_laden()
+        elif b == "leeren":
+            z = c.leeren()
+        elif b in ("status", "zustand"):
+            z = c.zustand()
+        else:
+            raise ServerFehler(404, f"Unbekannter Befehl: ph/{befehl}")
+        if b == "status" and query.get("format") == "text":
+            return self._text(stream_deck_wert("ph_anzeige"))
+        return self._json(200, z)
+
     def _sse(self, rid="haupt", quelle=""):
         R = RENDERERS[rid]
         self.send_response(200)
@@ -1718,7 +1955,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global ARGS, CONTROLLER, BAUCHBINDEN, SCHWEIZ, NATIONAL, BETEILIGUNG, AUSZAEHLUNG, CASPAR
+    global ARGS, CONTROLLER, BAUCHBINDEN, PROGRAMMHINWEIS, SCHWEIZ, NATIONAL, BETEILIGUNG, AUSZAEHLUNG, CASPAR
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--komponenten", default=os.path.dirname(HIER), help="Ordner mit den oGraf-Grafiken")
     a.add_argument("--host", default="127.0.0.1", help="0.0.0.0 = im Netz erreichbar (Stream Deck an anderem Rechner)")
@@ -1752,6 +1989,12 @@ def main():
     except ServerFehler as e:
         BAUCHBINDEN.meldung = e.meldung
     threading.Thread(target=BAUCHBINDEN.zeitgeber, daemon=True).start()
+    PROGRAMMHINWEIS = ProgrammhinweisController()
+    try:
+        PROGRAMMHINWEIS.liste_laden()
+    except ServerFehler as e:
+        PROGRAMMHINWEIS.meldung = e.meldung
+    threading.Thread(target=PROGRAMMHINWEIS.zeitgeber, daemon=True).start()
     SCHWEIZ = SchweizController()
     threading.Thread(target=SCHWEIZ.auto_aktualisieren, daemon=True).start()
     NATIONAL = NationalController()
@@ -1778,6 +2021,7 @@ def main():
     print(f"  Controller Hochrechnung Kanton:         {basis}/controller")
     print(f"  Controller Hochrechnung Schweiz:        {basis}/controller/schweiz")
     print(f"  Controller Bauchbinden:                 {basis}/controller/bauchbinden")
+    print(f"  Controller Programmhinweise:            {basis}/controller/programmhinweise")
     print(f"  Controller Videowand National:          {basis}/controller/national")
     print(f"  Wahlbeteiligung (Videowand):            {basis}/controller/national  (Bereich Wahlbeteiligung)")
     print(f"  Renderer Videowand (Vollbild):          {basis}/renderer/wand")

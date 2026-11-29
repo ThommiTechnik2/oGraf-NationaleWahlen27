@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller – Programmhinweise</title>
+<style>
+  :root { --bg: #15181c; --panel: #1f2328; --taste: #2b3037; --taste-hover: #353b43; --text: #e8eaed; --leise: #9aa0a6;
+          --gewaehlt: #2a78be; --onair: #d0213c; --ok: #3a9d5d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid #000; }
+  header a.menu { color: var(--text); background: var(--taste); padding: 4px 10px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header a { color: var(--leise); font-size: 13px; }
+  .badge { padding: 3px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; background: var(--taste); }
+  .badge.onair { background: var(--onair); } .badge.ok { background: var(--ok); } .badge.warn { background: #b7791f; }
+  main { display: grid; grid-template-columns: minmax(560px, 760px) 1fr; gap: 20px; padding: 20px; }
+  section { background: var(--panel); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  section h2 { margin: 0 0 10px; font-size: 14px; color: var(--leise); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .tasten { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tasten button { border: 0; border-radius: 10px; background: var(--taste); color: var(--text); padding: 18px 24px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .tasten button small { display: block; font-size: 11px; font-weight: 500; color: #cfd3d8; margin-top: 2px; }
+  .tasten button:hover { filter: brightness(1.2); } .tasten button:disabled { opacity: .35; cursor: default; filter: none; }
+  button.ein { background: #2f5d3e !important; } button.aus { background: #6b2430 !important; } button.weiter { background: #2a5a86 !important; }
+  .zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  select, input[type=text] { background: #121417; color: var(--text); border: 1px solid #3a4048; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  input.zeit { width: 80px; } input.titel { flex: 1; min-width: 220px; }
+  button.klein { background: var(--taste); color: var(--text); border: 0; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button.klein:hover { background: var(--taste-hover); } button.klein.an { background: var(--gewaehlt); }
+  button.klein:disabled { opacity: .35; cursor: default; }
+  .nr { width: 22px; color: var(--leise); text-align: right; font-variant-numeric: tabular-nums; }
+  .nr.onair { color: #fff; background: var(--onair); border-radius: 4px; text-align: center; }
+  .liste { max-height: 420px; overflow: auto; border-radius: 6px; background: #181b1f; }
+  .eintrag { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #2c3137; align-items: center; }
+  .eintrag .z { color: var(--leise); font-variant-numeric: tabular-nums; }
+  .eintrag.gewaehlt { background: rgba(42,120,190,.25); }
+  .bild { position: relative; width: 100%; aspect-ratio: 16/9; background: #3a4a55; border-radius: 8px; overflow: hidden; }
+  .bild .z { position: absolute; left: 0; display: flex; white-space: nowrap; font-family: "SRG SSR Type Text", "Helvetica Neue", Arial, sans-serif; }
+  .bild .t1 { background: #a80a18; color: #fff; text-align: right; }
+  .bild .t2 { background: #e0e0e0; color: #212121; }
+  .bild .z.aus { opacity: .35; }
+  .meldung { margin-top: 10px; color: #f6c26b; min-height: 1.4em; }
+  .hilfe { color: var(--leise); font-size: 12px; margin-top: 10px; }
+  kbd { background: var(--taste); border-radius: 3px; padding: 0 5px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/" class="menu" title="Zurück zum Menü">☰ Menü</a>
+  <h1>Programmhinweise</h1>
+  <span id="b-sendung" class="badge">aus</span>
+  <span id="b-renderer" class="badge">Renderer?</span>
+  <span style="flex:1"></span>
+  <a href="/controller/bauchbinden">→ Bauchbinden</a>
+  <span id="b-jahr" class="badge"></span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Sendung</h2>
+      <div class="tasten">
+        <button class="ein" id="t-ein">EIN</button>
+        <button class="weiter" id="t-weiter">WEITER<small id="t-weiter-info">nächste Zeile</small></button>
+        <button class="aus" id="t-aus">AUS</button>
+        <button id="t-schritt">SCHRITTWEISE<small id="t-schritt-info">an</small></button>
+        <button id="t-leeren">LEEREN</button>
+      </div>
+      <div class="hilfe">Schrittweise an: EIN bringt Zeile 1, jedes WEITER die nächste, nach der letzten blendet WEITER aus.
+        Schrittweise aus: alle Zeilen kommen mit EIN. Programmhinweise und Bauchbinden teilen sich den Platz (Layer <span id="layer">2</span>):
+        was neu einblendet, nimmt das andere vorher raus.<br>
+        Tastatur: <kbd>Enter</kbd> Ein · <kbd>Leertaste</kbd> Weiter · <kbd>Esc</kbd> Aus</div>
+    </section>
+    <section>
+      <h2>Vorschau Auswahl</h2>
+      <div class="bild" id="bild"></div>
+      <div class="hilfe">Endbild der Auswahl, massstäblich. Die Einblendung (weisse Kontur um das Zeitfeld) sieht man nur im Renderer.</div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Auswahl für die Grafik (höchstens 3 Zeilen)</h2>
+      <div class="zeile">
+        <button class="klein" id="auto">Automatisch aus Grist</button>
+        <label>die ersten <select id="anzahl"><option>1</option><option>2</option><option>3</option></select></label>
+        <span class="hilfe" style="margin:0" id="auto-info"></span>
+      </div>
+      <div id="auswahl"></div>
+      <div class="zeile">
+        <button class="klein" id="uebernehmen">Von Hand übernehmen</button>
+        <span class="hilfe" style="margin:0">Felder ändern und übernehmen. Auf Sendung ändert sich die Grafik sofort.</span>
+      </div>
+      <div class="meldung" id="meldung"></div>
+    </section>
+    <section>
+      <h2>Programmhinweise aus Grist</h2>
+      <div class="zeile"><button class="klein" id="neu-laden">Liste neu laden</button>
+        <span class="hilfe" style="margin:0">Grist-Tabelle «Programmhinweise», nur «Freigegeben», nach «Reihenfolge».</span></div>
+      <div class="liste" id="liste"></div>
+    </section>
+  </div>
+</main>
+<script>
+let z = null
+let bearbeitet = false   // Felder von Hand geändert, noch nicht übernommen
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+function meldung (t) { document.getElementById('meldung').textContent = t || '' }
+
+async function befehl (cmd, body) {
+  try {
+    const r = await fetch(`/controller/api/ph/${cmd}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}) })
+    const d = await r.json()
+    if (!r.ok) { await laden(); meldung(d.title || 'Fehler'); return }
+    zeigen(d)
+  } catch (e) { meldung('Grafik-Server nicht erreichbar') }
+}
+
+function felderZeigen (d) {
+  const box = document.getElementById('auswahl')
+  const zeilen = [0, 1, 2].map(i => d.zeilen[i] || { zeit: '', titel: '' })
+  box.innerHTML = zeilen.map((e, i) => `<div class="zeile">
+      <span class="nr ${d.auf_sendung && i < d.sichtbar ? 'onair' : ''}">${i + 1}</span>
+      <input type="text" class="zeit" data-i="${i}" placeholder="Zeit" value="${esc(e.zeit)}">
+      <input type="text" class="titel" data-i="${i}" placeholder="Titel${i ? ' (leer: entfällt)' : ''}" value="${esc(e.titel)}">
+      <button class="klein" data-weg="${i + 1}" ${d.zeilen[i] ? '' : 'disabled'} title="Zeile entfernen">✕</button></div>`).join('')
+}
+
+function zeigen (d) {
+  z = d
+  const bs = document.getElementById('b-sendung')
+  bs.textContent = d.auf_sendung ? `ON AIR ${d.sichtbar} / ${d.zeilen.length}` : 'aus'
+  bs.className = `badge ${d.auf_sendung ? 'onair' : ''}`
+  const br = document.getElementById('b-renderer')
+  br.textContent = d.renderer_verbunden ? 'Renderer verbunden' : 'kein Renderer'
+  br.className = `badge ${d.renderer_verbunden ? 'ok' : 'warn'}`
+  document.getElementById('b-jahr').textContent = `Wahljahr ${d.jahr} · ${d.sprache.toUpperCase()} · Layer ${d.layer}`
+  document.getElementById('layer').textContent = d.layer
+  document.getElementById('t-ein').disabled = !d.zeilen.length || d.auf_sendung
+  document.getElementById('t-aus').disabled = !d.auf_sendung
+  document.getElementById('t-weiter').disabled = !d.zeilen.length
+  document.getElementById('t-weiter-info').textContent = !d.auf_sendung ? 'wie EIN'
+    : (d.sichtbar >= d.zeilen.length ? 'blendet aus' : `Zeile ${d.sichtbar + 1}`)
+  document.getElementById('t-schritt-info').textContent = d.schrittweise ? 'an' : 'aus'
+  document.getElementById('auto').classList.toggle('an', d.auto)
+  if (document.activeElement.id !== 'anzahl') document.getElementById('anzahl').value = d.anzahl
+  document.getElementById('auto-info').textContent = d.auto ? 'Auswahl folgt Grist' : 'Auswahl von Hand'
+  if (!bearbeitet && !document.activeElement.matches('#auswahl input')) felderZeigen(d)
+  // Liste
+  const gewaehlt = new Set(d.zeilen.map(e => e.id).filter(x => x != null))
+  const html = d.liste.map(e => `<div class="eintrag ${gewaehlt.has(e.id) ? 'gewaehlt' : ''}">
+      <span class="z">${esc(e.zeit)}</span><span>${esc(e.titel)}</span>
+      <button class="klein" data-dazu="${e.id}" ${gewaehlt.has(e.id) || d.zeilen.length >= 3 ? 'disabled' : ''}>+ dazu</button></div>`).join('')
+    || '<div class="eintrag"><span></span><span class="z">keine freigegebenen Einträge</span></div>'
+  const liste = document.getElementById('liste')
+  if (liste.dataset.html !== html) { liste.innerHTML = html; liste.dataset.html = html }
+  bildZeigen(d)
+  meldung(d.meldung)
+}
+
+// Massstäbliches Endbild (Masse wie in programmhinweis/graphic.mjs)
+function bildZeigen (d) {
+  const bild = document.getElementById('bild')
+  const s = bild.clientWidth / 1920
+  bild.innerHTML = d.zeilen.map((e, i) => `<div class="z ${d.auf_sendung && i >= d.sichtbar ? 'aus' : ''}"
+      style="top:${(869 + i * 61) * s}px;height:${50 * s}px;line-height:${50 * s}px">
+      <span class="t1" style="width:${210 * s}px;padding-right:${22 * s}px;font-size:${38 * s}px">${esc(e.zeit)}</span>
+      <span class="t2" style="padding:0 ${20 * s}px 0 ${23 * s}px;font-size:${40 * s}px">${esc(e.titel)}</span></div>`).join('')
+}
+window.addEventListener('resize', () => z && bildZeigen(z))
+
+document.getElementById('t-ein').onclick = () => befehl('ein')
+document.getElementById('t-weiter').onclick = () => befehl('weiter')
+document.getElementById('t-aus').onclick = () => befehl('aus')
+document.getElementById('t-schritt').onclick = () => befehl('schrittweise')
+document.getElementById('t-leeren').onclick = () => befehl('leeren')
+document.getElementById('auto').onclick = () => { bearbeitet = false; befehl('auto', { }) }
+document.getElementById('anzahl').onchange = e => { bearbeitet = false; befehl(`auto/${e.target.value}`) }
+document.getElementById('neu-laden').onclick = () => befehl('liste')
+document.getElementById('uebernehmen').onclick = () => {
+  const zeilen = [0, 1, 2].map(i => ({
+    zeit: document.querySelector(`input.zeit[data-i="${i}"]`).value,
+    titel: document.querySelector(`input.titel[data-i="${i}"]`).value }))
+  bearbeitet = false
+  befehl('zeilen', { zeilen })
+}
+document.getElementById('auswahl').addEventListener('input', () => { bearbeitet = true })
+document.getElementById('auswahl').addEventListener('click', e => {
+  const b = e.target.closest('[data-weg]'); if (b) { bearbeitet = false; befehl(`weg/${b.dataset.weg}`) }
+})
+document.getElementById('liste').addEventListener('click', e => {
+  const b = e.target.closest('[data-dazu]'); if (b) { bearbeitet = false; befehl(`dazu/${b.dataset.dazu}`) }
+})
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  if (e.key === 'Enter') befehl('ein')
+  else if (e.key === ' ') { e.preventDefault(); befehl('weiter') }
+  else if (e.key === 'Escape') befehl('aus')
+})
+
+async function laden () {
+  try { zeigen(await (await fetch('/controller/api/ph/zustand')).json()) } catch (e) { meldung('Grafik-Server nicht erreichbar') }
+}
+setInterval(laden, 1000)
+laden()
+</script>
+</body>
+</html>

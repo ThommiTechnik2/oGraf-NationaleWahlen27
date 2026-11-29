@@ -32,6 +32,10 @@ curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/tables/Hoch
                   {"fields":{"wahl_jahr":2023,"rat":"NR","institut":"GFS Bern","nummer":2,"zeitpunkt":1698010000,"partei_id":4,"staerke":28.0,"staerke_fehler":0.8,"sitze":62,"freigegeben":false}}]}' >/dev/null
 curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/tables/Bauchbinden/records" \
   -d '{"records":[{"fields":{"zeile1":"Lukas Golder","zeile2":"Politikwissenschafter GFS Bern","kategorie":"Expertise","sprache":"de","freigegeben":true}}]}' >/dev/null
+curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/tables/Programmhinweise/records" \
+  -d '{"records":[{"fields":{"zeit":"16:00","titel":"Erste Nationale Hochrechnung","sprache":"de","reihenfolge":2,"freigegeben":true}},
+                  {"fields":{"zeit":"13:20","titel":"Erste Stimmen aus dem Bundeshaus","sprache":"de","reihenfolge":1,"freigegeben":true}},
+                  {"fields":{"zeit":"20:00","titel":"Entwurf","sprache":"de","reihenfolge":3,"freigegeben":false}}]}' >/dev/null
 curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" "$API/tables/SR_Korrekturen/records" \
   -d '{"records":[{"fields":{"wahl_jahr":2023,"kanton_nummer":14,"name":"Stocker","vorname":"Simon","gewaehlt":false,"grund":"Test: Neuwahl SH"}},
                   {"fields":{"wahl_jahr":2023,"kanton_nummer":14,"name":"Testperson","vorname":"Neu","partei_id":1,"gewaehlt":true,"grund":"Test: Neuwahl SH"}}]}' >/dev/null
@@ -54,6 +58,8 @@ pruefe("Anzeigename Grüne in v_partei_ch", q("select name_de from v_partei_ch w
 pruefe("BFS-Kurzname bleibt", q("select kurz_de from partei where partei_id=13"), [("GRÜNE",)])
 pruefe("nur freigegebene Hochrechnung", q("select nummer, sitze, sitze_veraenderung from v_hochrechnung_aktuell"), [(1, 63, None)])
 pruefe("Bauchbinde", q("select zeile1, kategorie from v_bauchbinde"), [("Lukas Golder", "Expertise")])
+pruefe("Programmhinweise (freigegeben, nach Reihenfolge)", q("select zeit, titel from v_programmhinweis"),
+       [("13:20", "Erste Stimmen aus dem Bundeshaus"), ("16:00", "Erste Nationale Hochrechnung")])
 pruefe("SR SH nach Korrektur", sorted(q("select name, partei from v_sr_gewaehlte where wahl_jahr=2023 and kanton='SH'")),
        [("Germann", "SVP"), ("Testperson", "FDP")])
 pruefe("SR total weiterhin 46", q("select count(*) from v_sr_gewaehlte where wahl_jahr=2023"), [(46,)])

@@ -29,6 +29,7 @@ Gemeinsame Parameter: `jahr` (Standard `--jahr`), `lang=de|fr|it` (Parteinamen),
 | `/api/nr/kanton-insert` | Fertige Daten für die Grafik „Hochrechnung Kanton“: Hochrechnung → Resultat → Zwischenstand (automatisch), Titel/Untertitel in de/fr/it | `kanton` (Pflicht), `quelle=auto|hochrechnung|resultat|zwischenstand`, `min_staerke` (2.0), `max_parteien` (9) |
 | `/api/hochrechnung` | Neueste freigegebene Hochrechnung Schweiz pro Institut (Kantons-Hochrechnungen: siehe `/api/nr/kanton-insert`) | `rat=NR|SR`, `institut` |
 | `/api/bauchbinden` | Freigegebene Bauchbinden | `kategorie`, `id` |
+| `/api/programmhinweise` | Freigegebene Programmhinweise (Zeit, Titel), nach Reihenfolge | `id` |
 | `/api/historie/mitglieder` | Recherche: Ratsmitglieder seit 1848, eine Zeile pro Amtszeit (Parlamentsdienste) | `name`, `partei` (Familie oder Kürzel), `kanton`, `rat=NR|SR`, `geschlecht=f|m`, `von`, `bis`, `im_amt=1`, `sort=eintritt|austritt|name|dauer|alter|kanton|partei`, `richtung=auf|ab`, `limit` |
 | `/api/historie/parteistaerke` | Recherche: Parteistärke Nationalrat seit 1971 (BFS) plus laufende Wahl (Resultat oder Hochrechnung), mit Rang innerhalb der Reihe (`rang_tief`, `rang_hoch`, `wahlen_in_reihe`) | `partei`, `kanton=CH|alle|Kürzel`, `von`, `bis`, `gruppiert=familie|partei`, `sort=jahr|staerke|partei|kanton`, `richtung` |
 | `/api/historie/optionen` | Recherche: Auswahllisten (Parteifamilien, Kantone) und Stand der geladenen Daten | – |

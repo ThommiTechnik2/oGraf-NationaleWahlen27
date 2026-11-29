@@ -195,3 +195,10 @@ FROM bauchbinde b
 LEFT JOIN partei p ON p.partei_id = b.partei_id
 LEFT JOIN kanton k ON k.kanton_nummer = b.kanton_nummer
 WHERE b.freigegeben = 1;
+
+DROP VIEW IF EXISTS v_programmhinweis;
+CREATE VIEW v_programmhinweis AS
+SELECT grist_id AS id, zeit, titel, sprache, reihenfolge
+FROM programmhinweis
+WHERE freigegeben = 1 AND COALESCE(titel, '') <> ''
+ORDER BY reihenfolge IS NULL, reihenfolge, zeit, grist_id;

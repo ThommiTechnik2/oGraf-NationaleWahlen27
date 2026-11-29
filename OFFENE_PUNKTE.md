@@ -49,5 +49,7 @@ Gilt für Insert Kanton, Insert Schweiz und Videowand National. Anpassung nach d
 - [ ] **Touch-Oberfläche** für die Moderation (später)
 - [x] Wahlbeteiligung (Videowand) – gebaut
 - [x] Auszählungsstand (Videowand, Karte) – gebaut. Kartengrundlage: swisstopo/BFS generalisierte Grenzen (npm «swiss-maps», Stand 2026). Quellenangabe on air nötig? Mit Grafik/Recht klären
+- [x] Programmhinweise (unten links, bis 3 Zeilen, Grist-Tabelle *Programmhinweise*) – gebaut
+- [ ] Programmhinweise: Inhalte für den Wahltag in Grist erfassen; prüfen, ob die Regie die Zeilen schrittweise oder auf einmal will
 - [ ] Noch nicht gebaut: Hochrechnung Kanton (Monitor), QR-Insert «srf.ch/wahlen»
 - [ ] Recherche: Parteifamilien in `Daten/Datenbank/parteifamilie.csv` mit der Statistik prüfen (v. a. historische Kürzel mit *, Demokraten, Kleinparteien). Nach Änderungen: `python3 historie_laden.py --nur familien`

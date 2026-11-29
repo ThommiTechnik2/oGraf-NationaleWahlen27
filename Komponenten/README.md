@@ -7,6 +7,7 @@ hier einen eigenen kleinen Grafik-Server mit Renderer (für OBS) und Web-Control
 
 ```
 Komponenten/
+├── programmhinweis/            oGraf-Grafik „Programmhinweis“ (Layer 2, teilt den Platz mit der Bauchbinde)
 ├── bauchbinde/                 oGraf-Grafik „Bauchbinde“ (Layer 2)
 │   ├── bauchbinde.ograf.json
 │   ├── graphic.mjs
@@ -31,6 +32,7 @@ Komponenten/
     ├── controller.html         Web-Controller Hochrechnung Kanton (26 Kantone + Befehle)
     ├── controller_schweiz.html Web-Controller Hochrechnung Schweiz
     ├── controller_bauchbinden.html  Web-Controller Bauchbinden
+    ├── controller_programmhinweise.html  Web-Controller Programmhinweise
     ├── companion/              Companion-Konfiguration (Stream Deck XL) und Generator
     └── test/                   End-to-End-Tests (Playwright)
 ```
@@ -59,6 +61,7 @@ python3 grafik_server.py              # Port 8795; zum Testen mit 2023: --jahr 2
 | **Videowand (Vollbild, eigener Ausgang)** | `http://127.0.0.1:8795/renderer/wand` |
 | **Web-Controller Videowand National** | `http://127.0.0.1:8795/controller/national` |
 | **Web-Controller Bauchbinden** | `http://127.0.0.1:8795/controller/bauchbinden` |
+| **Web-Controller Programmhinweise** | `http://127.0.0.1:8795/controller/programmhinweise` |
 | oGraf-Server-API | `http://127.0.0.1:8795/ograf/v1/` |
 
 In OBS bei der Browserquelle „Seite neu laden, wenn Szene aktiv wird“ **aus** lassen.
@@ -101,7 +104,7 @@ Tastatur im Web-Controller: Enter = EIN, Leertaste = WEITER, ← = ZURÜCK, Esc 
 
 Konfiguration für **Bitfocus Companion 5.x**: `_server/companion/Wahlen2027.companionconfig` – der Export aus
 Companion mit dem aktuellen Stand (Anleitung: `_server/companion/LIESMICH.md`). **Seite 1 «Menu»** führt zu
-Kanton (2), Schweiz (3), Bauchbinden (4) und Videowand (5); jede dieser Seiten hat eine Taste **MENU** zurück. Beschriftung und
+Kanton (2), Schweiz (3), Bauchbinden (4), Videowand (5) und Programmhinweise (6); jede dieser Seiten hat eine Taste **MENU** zurück. Beschriftung und
 Farben kommen live vom Server (gewählt blau, auf Sendung rot, nächster Start orange). Die Web-Controller haben
 dieselbe Belegung; MENU führt dort zur Menü-Seite im Browser.
 
@@ -249,12 +252,38 @@ Ohne Zeile 2 steht die rote Box allein auf der Grundlinie. Sehr lange Texte werd
 In Companion lässt sich die Beschriftung der 24 Tasten mit `slottext/<n>` als Variable holen
 (Modul „Generic: HTTP“, Feedback/Variable per GET) – so stehen die Namen auf den Tasten.
 
+## Programmhinweise
+
+Bis zu drei Zeilen «Zeit · Titel» unten links, wie SRF 2023: Zeit weiss auf Rot (feste Breite), Titel dunkel auf
+Hellgrau (Breite nach Text). Einblendung wie bei der Bauchbinde: weisse Kontur um das Zeitfeld, rotes Feld füllt
+sich, graues Feld wischt von links ein. Im Endbild ist die Kontur weg (auch im Original).
+
+**Quelle:** Grist-Tabelle *Programmhinweise* (Zeit, Titel, Sprache, Reihenfolge, Freigegeben). Fehlt die Tabelle
+in einem älteren Grist-Dokument, legt der Abgleich sie beim nächsten `pull` selbst an.
+Auswahl im Controller: **automatisch** die ersten 1–3 freigegebenen Einträge nach «Reihenfolge», oder **von Hand**
+(Einträge aus Grist dazunehmen, Felder überschreiben). Auf Sendung ändert eine neue Auswahl die Grafik sofort.
+
+**Bedienung:** **EIN** bringt Zeile 1, **WEITER** die nächste, WEITER nach der letzten Zeile blendet aus.
+Mit **SCHRITTWEISE aus** kommen alle Zeilen mit EIN. Programmhinweise und Bauchbinden liegen auf demselben Layer:
+was neu einblendet, nimmt das andere vorher sauber raus. Tastatur: Enter = EIN, Leertaste = WEITER, Esc = AUS.
+
+| Taste | URL (GET) |
+|---|---|
+| EIN / WEITER / AUS / umschalten | `/sd/ph/ein`, `/sd/ph/weiter`, `/sd/ph/aus`, `/sd/ph/umschalten` |
+| Schrittweise umschalten / fest | `/sd/ph/schrittweise`, `/sd/ph/schrittweise/an`, `/sd/ph/schrittweise/aus` |
+| Automatisch die ersten n aus Grist | `/sd/ph/auto/<n>` (n = 1–3) |
+| Grist-Eintrag dazu / Zeile n weg | `/sd/ph/dazu/<id>`, `/sd/ph/weg/<n>` |
+| Liste neu laden, Leeren (hart) | `/sd/ph/liste`, `/sd/ph/leeren` |
+| Werte für Tasten | `/sd/wert/ph_onair`, `ph_anzeige` («ON AIR / 1 / 2»), `ph_schrittweise`, `ph_zeile_1` … `ph_zeile_3` |
+
 ## oGraf-Konformität
 
 - Beide Manifeste gegen das offizielle EBU-Schema geprüft (0 Fehler); Datenfelder als GDD-Typen
   (Kantonsauswahl als `select`, Farben als `color-rrggbb`).
 - Hochrechnung Schweiz: `stepCount: -1`; das Fortsetzen macht der Controller mit `playAction {goto: n}` –
   die Grafik selbst bleibt zustandslos und funktioniert so mit jedem oGraf-Controller.
+- Programmhinweis: `stepCount: -1` – jeder playAction bringt die nächste Zeile (oder mit `schrittweise: false`
+  alle auf einmal), nach der letzten blendet playAction aus; `goto` stellt nach einem Renderer-Neustart wieder her.
 - Bauchbinde: `stepCount: 1` – playAction blendet ein, ein weiterer playAction oder stopAction blendet aus,
   updateAction tauscht den Text auch auf Sendung (Boxen passen ihre Breite an).
 - Web Component mit `load`, `dispose`, `playAction` (goto/delta, `skipAnimation`),
@@ -279,6 +308,7 @@ Getestet mit dem eigenen Server und Chrome als Renderer. Mit dem SuperFly-Refere
 cd _server/test
 python3 test_kette.py <db.sqlite> 2023 <ausgabeordner> [hintergrund.png]
 python3 test_bauchbinde.py <db.sqlite> 2023 <ausgabeordner> [hintergrund.png]
+python3 test_programmhinweis.py <kopie-der-db.sqlite> 2023 <ausgabeordner>   # schreibt Testeinträge in die DB
 python3 test_schweiz.py <kopie-der-db-mit-hochrechnung.sqlite> 2023 <ausgabeordner> [hintergrund.png]
 ```
 Startet API und Grafik-Server, steuert alles über `/sd/...` und speichert Bilder pro Schritt.

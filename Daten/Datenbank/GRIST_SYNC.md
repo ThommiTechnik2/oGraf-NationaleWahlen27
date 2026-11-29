@@ -9,12 +9,13 @@ Verbindet die Redaktion in Grist mit der Wahlen-Datenbank. Nur Python-Standardbi
 | Grist → SQLite | `Parteien` | Anzeigename DE/FR/IT, Farbe, Reihenfolge, Links-rechts |
 | Grist → SQLite | `Hochrechnungen` | Institut, Nr., Zeitpunkt, Partei, Wähleranteil, ±, Sitze, Freigegeben |
 | Grist → SQLite | `Bauchbinden` | Zeile 1/2, Kategorie, Sprache, Partei, Kanton, Freigegeben |
+| Grist → SQLite | `Programmhinweise` | Zeit, Titel, Sprache, Reihenfolge, Freigegeben (fehlt die Tabelle, legt `pull` sie an) |
 | Grist → SQLite | `SR_Korrekturen` | Nachträge Ständerat (z. B. Neuwahl SH 2025) |
 | SQLite → Grist | `Parteien` | nur die BFS-Spalten (`bfs_…`), Redaktionsspalten bleiben unberührt |
 | SQLite → Grist | `Resultat_Partei_CH`, `Resultat_Partei_Kanton`, `Resultat_Kantone`, `Resultat_NR_Gewaehlte`, `Resultat_SR_Gewaehlte` | Resultate zur Ansicht, werden bei jedem Abgleich überschrieben |
 
 Regeln:
-- Hochrechnungen und Bauchbinden erscheinen in den Grafik-Ansichten nur mit Häkchen «Freigegeben».
+- Hochrechnungen, Bauchbinden und Programmhinweise erscheinen in den Grafik-Ansichten nur mit Häkchen «Freigegeben».
 - Von mehreren Hochrechnungen eines Instituts gilt die freigegebene mit der höchsten Nummer.
 - Die Resultat-Tabellen in Grist nicht von Hand ändern: der nächste Abgleich überschreibt sie.
 - Parteien werden über die BFS-Nummer (`partei_id`) zugeordnet. Zeilen mit unbekannter Nummer werden ignoriert.

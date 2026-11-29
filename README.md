@@ -281,6 +281,7 @@ Wenn gar nichts mehr geht: alles mit Ctrl+C beenden und bei **B2** neu beginnen.
 | Hochrechnung Kanton | `http://127.0.0.1:8795/controller` |
 | Hochrechnung Schweiz | `http://127.0.0.1:8795/controller/schweiz` |
 | Bauchbinden | `http://127.0.0.1:8795/controller/bauchbinden` |
+| Programmhinweise | `http://127.0.0.1:8795/controller/programmhinweise` |
 | OBS-Browserquelle | `http://127.0.0.1:8795/renderer` |
 | Videowand (Vollbild) | `http://127.0.0.1:8795/renderer/wand` |
 | Controller Videowand National | `http://127.0.0.1:8795/controller/national` |

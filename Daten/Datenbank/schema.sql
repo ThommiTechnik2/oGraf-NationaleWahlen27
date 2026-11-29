@@ -278,6 +278,15 @@ CREATE TABLE IF NOT EXISTS bauchbinde (
   freigegeben     INTEGER DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS programmhinweis (
+  grist_id        INTEGER PRIMARY KEY,
+  zeit            TEXT,                  -- wie angezeigt, z. B. 13:20
+  titel           TEXT,
+  sprache         TEXT DEFAULT 'de',
+  reihenfolge     INTEGER,
+  freigegeben     INTEGER DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   zeit TEXT, richtung TEXT, tabelle TEXT, zeilen INTEGER, meldung TEXT

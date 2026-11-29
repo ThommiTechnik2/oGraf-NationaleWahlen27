@@ -225,6 +225,17 @@ def r_bauchbinden(db, p, jahr):
     return abfrage(db, sql + " ORDER BY id", args), None
 
 
+def r_programmhinweise(db, p, jahr):
+    if not hat_tabelle(db, "v_programmhinweis"):
+        return [], None
+    sql, args = "SELECT * FROM v_programmhinweis WHERE 1=1", []
+    if p.get("lang") and p.get("nur_sprache"):
+        sql += " AND sprache = ?"; args.append(p["lang"])
+    if p.get("id"):
+        sql += " AND id = ?"; args.append(int(p["id"]))
+    return abfrage(db, sql, args), None
+
+
 def r_beteiligung(db, p, jahr):
     kt = kanton_nummer(db, p.get("kanton"))
     if kt is None:
@@ -645,6 +656,7 @@ ROUTEN = {
     "/api/sr/stand":          (r_sr_stand,        "Ständerat: Wahlgänge und stille Wahlen pro Kanton"),
     "/api/hochrechnung":      (r_hochrechnung,    "Neueste freigegebene Hochrechnung, ?rat=NR|SR ?institut="),
     "/api/bauchbinden":       (r_bauchbinden,     "Freigegebene Bauchbinden, ?kategorie= ?id="),
+    "/api/programmhinweise":  (r_programmhinweise, "Freigegebene Programmhinweise (Zeit, Titel), nach Reihenfolge"),
     "/api/auszaehlung/nr":    (r_auszaehlung_nr,  "Auszählungsstand Nationalrat pro Kanton: status=resultat|hochrechnung|keines, plus Zähler"),
     "/api/beteiligung/schweiz": (r_beteiligung_schweiz, "Ein Wert Wahlbeteiligung Schweiz: Hochrechnung → Resultat → Zwischenstand, quelle=, institut="),
     "/api/historie/mitglieder":    (r_hist_mitglieder,    "Recherche: Ratsmitglieder seit 1848 (name, partei=Familie oder Kürzel, kanton, rat=NR|SR, geschlecht=f|m, von, bis, im_amt=1, sort=eintritt|austritt|name|dauer|alter|kanton|partei, richtung=auf|ab, limit)"),

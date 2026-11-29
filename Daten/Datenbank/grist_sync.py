@@ -3,7 +3,7 @@
 Abgleich zwischen Grist (Redaktion) und der Wahlen-Datenbank (SQLite).
 
   Grist  -> SQLite : Parteien (Anzeigenamen, Farbe, Reihenfolge, Links-rechts), Hochrechnungen,
-                     Bauchbinden, Ständerats-Korrekturen
+                     Bauchbinden, Programmhinweise, Ständerats-Korrekturen
   SQLite -> Grist  : BFS-Stammdaten der Parteien (Kurznamen) und verdichtete Resultate zur Ansicht
                      (Parteien CH/Kanton, Fortschritt pro Kanton, Gewählte NR/SR)
 
@@ -78,6 +78,12 @@ GRIST_TABELLEN = {
                     ("freigegeben", "Bool", "Freigegeben")],
         "choices": {"kategorie": ["Gast", "Politik", "Expertise", "Moderation", "Reporter", "Ort"],
                     "sprache": ["de", "fr", "it", "rm", "en"]},
+    },
+    "Programmhinweise": {
+        "spalten": [("zeit", "Text", "Zeit (z. B. 13:20)"), ("titel", "Text", "Titel"),
+                    ("sprache", "Choice", "Sprache"), ("reihenfolge", "Int", "Reihenfolge"),
+                    ("freigegeben", "Bool", "Freigegeben")],
+        "choices": {"sprache": ["de", "fr", "it", "rm", "en"]},
     },
     "SR_Korrekturen": {
         "spalten": [("wahl_jahr", "Int", "Wahljahr"), ("kanton_nummer", "Int", "Kanton (BFS-Nr.)"),
@@ -312,6 +318,18 @@ def pull(grist, db):
                      ganz(f.get("partei_id")), ganz(f.get("kanton_nummer")), 1 if f.get("freigegeben") else 0)
                     for r in bb for f in [r["fields"]]])
     log(db, "pull", "Bauchbinden", len(bb))
+
+    # Programmhinweise: Tabelle in älteren Grist-Dokumenten noch nicht vorhanden -> anlegen (wie «setup»)
+    if "Programmhinweise" not in grist.tabellen():
+        grist.tabelle_anlegen("Programmhinweise", spalten_def("Programmhinweise"))
+        print("  Tabelle angelegt: Programmhinweise")
+    ph = grist.zeilen("Programmhinweise")
+    db.execute("DELETE FROM programmhinweis")
+    db.executemany("INSERT INTO programmhinweis VALUES (?,?,?,?,?,?)",
+                   [(r["id"], (f.get("zeit") or "").strip(), (f.get("titel") or "").strip(), f.get("sprache") or "de",
+                     ganz(f.get("reihenfolge")) or None, 1 if f.get("freigegeben") else 0)
+                    for r in ph for f in [r["fields"]]])
+    log(db, "pull", "Programmhinweise", len(ph))
 
     kr = grist.zeilen("SR_Korrekturen")
     db.execute("DELETE FROM sr_korrektur")
