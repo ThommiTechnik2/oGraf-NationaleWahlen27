@@ -9,7 +9,7 @@ Stream Deck, Controller und Grafik-Server. An CasparCG geht nur ein einziger Bef
 Laptop (Browser, Stream Deck/Companion) ──Netz──► oGraf-Rechner :8795  Grafik-Server
                                                         │
                         CasparCG Kanal 1 ◄──────────────┤ /renderer       ──► Duo 2 SDI 1 Fill + SDI 2 Key ──► Kayenne
-                        CasparCG Kanal 2 ◄──────────────┘ /renderer/wand  ──► Duo 2 SDI 3 Fill             ──► Videowand
+                        CasparCG Kanal 2 ◄──────────────┘ /renderer/wand  ──► Duo 2 SDI 3 Fill             ──► Kayenne (Eingang) ──Aux──► Videowand / Sender
 ```
 
 ## Belegung der DeckLink Duo 2 (vier Einzelgeräte)
@@ -18,12 +18,15 @@ Laptop (Browser, Stream Deck/Companion) ──Netz──► oGraf-Rechner :8795 
 |---|---|---|---|
 | SDI 1 | Gerät 1 | Fill (Kanal 1) | Kayenne, Fill-Eingang |
 | SDI 2 | Gerät 2 | Key (Kanal 1) | Kayenne, Key-Eingang |
-| SDI 3 | Gerät 3 | Fill (Kanal 2) | Videowand |
+| SDI 3 | Gerät 3 | Fill (Kanal 2) | Kayenne, weiterer Eingang |
 | SDI 4 | – | frei (z. B. Rückweg/Eingang) | – |
 | REF   | – | Studio-Referenz (Black Burst oder Tri-Level) | **unbedingt anschliessen** |
 
 Kanal 1 gibt Fill und Key über zwei getrennte Geräte aus (`external_separate_device`). Ein Gerät darf in der
-`casparcg.config` nur **einmal** vorkommen; deshalb liegt die Videowand auf Gerät 3.
+`casparcg.config` nur **einmal** vorkommen; deshalb liegt die Videowand-Grafik auf Gerät 3.
+
+Die Videowand-Grafik (Kanal 2) geht damit nicht mehr direkt auf einen Projektor, sondern auf einen eigenen
+Kayenne-Eingang. Von dort wird sie per **Aux** verteilt: auf die Videowand oder im Vollbild auf den Sender (PGM).
 **Beim ersten Test prüfen**: eine Bauchbinde einblenden und auf beiden Leitungen nachsehen –
 Key = weisse Fläche auf Schwarz, Fill = die farbige Grafik. Sind sie vertauscht, in der `casparcg.config`
 bei Kanal 1 `device` und `key-device` tauschen. Die Nummerierung der Geräte folgt der Reihenfolge, die
