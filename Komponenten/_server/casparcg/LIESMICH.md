@@ -8,29 +8,32 @@ Stream Deck, Controller und Grafik-Server. An CasparCG geht nur ein einziger Bef
 ```
 Laptop (Browser, Stream Deck/Companion) ──Netz──► oGraf-Rechner :8795  Grafik-Server
                                                         │
-                        CasparCG Kanal 1 ◄──────────────┤ /renderer       ──► Duo 2 Key + Fill ──► Kayenne
-                        CasparCG Kanal 2 ◄──────────────┘ /renderer/wand  ──► Duo 2 Fill       ──► Videowand
+                        CasparCG Kanal 1 ◄──────────────┤ /renderer       ──► Duo 2 SDI 1 Fill + SDI 2 Key ──► Kayenne
+                        CasparCG Kanal 2 ◄──────────────┘ /renderer/wand  ──► Duo 2 SDI 3 Fill             ──► Videowand
 ```
 
-## Belegung der DeckLink Duo 2 (Variante A, empfohlen)
+## Belegung der DeckLink Duo 2 (vier Einzelgeräte)
 
-| Anschluss | Signal | Ziel |
-|---|---|---|
-| SDI 1 | Key (Kanal 1) | Kayenne, Key-Eingang |
-| SDI 2 | Fill (Kanal 1) | Kayenne, Fill-Eingang |
-| SDI 3 | (Key Kanal 2, nicht benötigt) | – |
-| SDI 4 | Fill (Kanal 2) | Videowand |
-| REF   | Studio-Referenz (Black Burst oder Tri-Level) | **unbedingt anschliessen** |
+| Anschluss | CasparCG | Signal | Ziel |
+|---|---|---|---|
+| SDI 1 | Gerät 1 | Fill (Kanal 1) | Kayenne, Fill-Eingang |
+| SDI 2 | Gerät 2 | Key (Kanal 1) | Kayenne, Key-Eingang |
+| SDI 3 | Gerät 3 | Fill (Kanal 2) | Videowand |
+| SDI 4 | – | frei (z. B. Rückweg/Eingang) | – |
+| REF   | – | Studio-Referenz (Black Burst oder Tri-Level) | **unbedingt anschliessen** |
 
-Im Paarbetrieb liegt gemäss CasparCG-Dokumentation der Fill auf dem höheren und der Key auf dem tieferen
-Anschluss eines Paars. **Beim ersten Test prüfen**: eine Bauchbinde einblenden und auf beiden Leitungen
-nachsehen – Key = weisse Fläche auf Schwarz, Fill = die farbige Grafik.
+Kanal 1 gibt Fill und Key über zwei getrennte Geräte aus (`external_separate_device`). Ein Gerät darf in der
+`casparcg.config` nur **einmal** vorkommen; deshalb liegt die Videowand auf Gerät 3.
+**Beim ersten Test prüfen**: eine Bauchbinde einblenden und auf beiden Leitungen nachsehen –
+Key = weisse Fläche auf Schwarz, Fill = die farbige Grafik. Sind sie vertauscht, in der `casparcg.config`
+bei Kanal 1 `device` und `key-device` tauschen. Die Nummerierung der Geräte folgt der Reihenfolge, die
+Desktop Video meldet; beim ersten Start steht sie im CasparCG-Protokoll.
 
 ### Desktop Video Setup (einmalig)
-1. Blackmagic **Desktop Video** installieren (Treiber, unter Linux das `.deb` von Blackmagic).
-2. *Desktop Video Setup* öffnen → DeckLink Duo 2 → Profil mit **Anschlusspaaren** wählen
-   (zwei Geräte mit je zwei Anschlüssen). Danach den Rechner neu starten.
-3. Bei beiden Geräten als Ausgang 1080i50 einstellen und den Referenzeingang aktivieren.
+1. Blackmagic **Desktop Video** installieren (Treiber, unter Linux das Paket von Blackmagic).
+2. *Desktop Video Setup* öffnen → DeckLink Duo 2 → Profil mit **vier einzelnen Anschlüssen** wählen
+   (jeder SDI-Anschluss ein eigenes Gerät, alle als Ausgang). Danach den Rechner neu starten.
+3. Bei allen Geräten als Ausgang 1080i50 einstellen und den Referenzeingang aktivieren.
 
 
 ## Einstellungen am Kayenne
