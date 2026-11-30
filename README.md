@@ -344,7 +344,9 @@ Für Linux gibt es `Wahlen 2027 starten.sh` und `Wahlen 2027 stoppen.sh`; sie tu
 ### SDI-Ausgabe über CasparCG (Key/Fill an den Kayenne, Videowand)
 
 Auf dem oGraf-Rechner kann CasparCG die Ausgabe übernehmen: Kanal 1 gibt Key + Fill an den Kayenne,
-Kanal 2 den Fill an die Videowand, beides über die **DeckLink Duo 2** in **1080i50**. CasparCG spielt nur die
+Kanal 2 den Fill ebenfalls an einen Kayenne-Eingang, beides über die **DeckLink Duo 2** in **1080i50**.
+Die Videowand-Grafik (Kanal 2) läuft also nicht mehr direkt auf einen Projektor, sondern wird am Kayenne
+über einen **Aux** verteilt: auf die Videowand oder im Vollbild auf den Sender (PGM). CasparCG spielt nur die
 Renderer-Seiten ab; gesteuert wird alles wie bisher über Stream Deck und Controller.
 
 1. Blackmagic **Desktop Video** (Treiber) und **CasparCG Server** installieren, Duo 2 im *Desktop Video Setup*
