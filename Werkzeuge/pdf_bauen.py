@@ -302,6 +302,11 @@ def nach_html(md):
 
 
 def browser_finden():
+    # Eigener Pfad hat Vorrang, z. B. ein Playwright-Chromium:
+    #   PDF_BROWSER=/pfad/zu/chromium python3 Werkzeuge/pdf_bauen.py ...
+    eigen = os.environ.get("PDF_BROWSER")
+    if eigen and os.access(eigen, os.X_OK):
+        return eigen
     for pfad in BROWSER_KANDIDATEN:
         if os.access(pfad, os.X_OK):
             return pfad
@@ -323,7 +328,8 @@ def main():
 
     browser = browser_finden()
     if not browser:
-        sys.exit("Kein Chromium-Browser gefunden (Edge, Chrome, Chromium oder Brave).")
+        sys.exit("Kein Chromium-Browser gefunden (Edge, Chrome, Chromium oder Brave). "
+                 "Eigenen Pfad mit PDF_BROWSER=/pfad/zum/browser angeben.")
 
     with open(md_pfad, encoding="utf-8") as f:
         md = f.read()

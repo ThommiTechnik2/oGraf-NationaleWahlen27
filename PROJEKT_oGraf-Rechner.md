@@ -114,6 +114,7 @@ Videowand, viele Grafiken unter Zeitdruck. Was dort hält, hält im Alltag.
 | Daten der Redaktion aus Grist übernehmen | Bauchbinden, Programmhinweise, redaktionelle Angaben |
 | Datengetriebene Grafiken rechnen und zeigen | Inserts Kanton/Schweiz, Videowand National |
 | Recherche-Seite für die Moderation | Historie seit 1848 bzw. 1971 |
+| iPad am Moderationstisch (`/moderator`) | Moderator fährt Hochrechnung National, Schweiz und Wahlbeteiligung selbst ab – nur EIN/WEITER/ZURÜCK/AUS |
 | Über Stunden durchhalten | Start am Vormittag, kein geplanter Neustart |
 
 #### Handeingabe durch den Operator (Entscheid vom 01.12.2026)
@@ -522,7 +523,7 @@ ist ein Gerät ohne persönlichen Benutzer – sie meldet sich automatisch an ei
 
 | Port | Dienst | Wer ruft an | Warum im Netz |
 |---|---|---|---|
-| **8795** | **Grafik-Server** | Browser am Notebook (Web-Controller, Recherche) | Bedienung – der zentrale Port |
+| **8795** | **Grafik-Server** | Browser am Notebook (Web-Controller, Recherche), iPad der Moderation | Bedienung – der zentrale Port |
 | **16622** | **Companion Satellite** | Notebook, an dem das Stream Deck XL hängt | das Notebook meldet sein Stream Deck bei Companion an |
 | 8000 | Companion-Weboberfläche | Notebook, zum Ändern der Tastenbelegung | optional; geht auch am Rechner selbst |
 | **8484** | Grist (Container) | Redaktion am eigenen Rechner | nur nötig, **wenn Grist lokal läuft** (Punkt 13.1) |
@@ -535,6 +536,7 @@ http://<rechner>:8795/                     Menü
 http://<rechner>:8795/controller…          Web-Controller (Bauchbinden, Programmhinweise,
                                            Kanton, Schweiz, National, Beteiligung, Auszählung)
 http://<rechner>:8795/recherche            Recherche-Seite für die Moderation
+http://<rechner>:8795/moderator            Touch-Bedienung für das iPad der Moderation
 http://<rechner>:8795/sd/…                 Stream-Deck-Tasten (einfache HTTP-GETs)
 http://<rechner>:8795/ograf/v1/            oGraf-Server-API
 http://<rechner>:8795/renderer             CasparCG Kanal 1 (Key/Fill) bzw. OBS-Browserquelle
@@ -591,6 +593,10 @@ es keine Bedienung von aussen. Bedient wird über ein **angehängtes Notebook**,
    Controller und die Recherche-Seite für die Moderation.
 2. **Stream Deck XL** per USB am Notebook, über **Companion Satellite**. Satellite meldet nur das
    Gerät bei Companion auf dem Rechner an; Belegung, Beschriftung und Tastenfarben kommen von dort.
+3. **iPad am Moderationstisch** (an Wahlsonntagen, optional) – Safari auf
+   `http://grafik-bern.local:8795/moderator`, als Symbol auf dem Home-Bildschirm. Der Moderator kann
+   dort nur Hochrechnung National, Schweiz und Wahlbeteiligung abfahren; Daten, Einteilung und alle
+   anderen Grafiken bleiben bei der Regie.
 
 ### Was dafür nötig ist
 - [ ] **Feste IP-Adresse** oder DHCP-Reservierung auf die MAC-Adresse des Rechners. Die Adresse
@@ -601,6 +607,9 @@ es keine Bedienung von aussen. Bedient wird über ein **angehängtes Notebook**,
 - [ ] **Gleiches Netzsegment** für Rechner und Notebook – oder ein Routing, das 8795 und 16622
       durchlässt. Kein WLAN mit Client-Isolation.
 - [ ] Am Notebook: **Companion Satellite** installiert, Zielserver der oGraf-Rechner, Port 16622.
+- [ ] Für das **iPad der Moderation**: ein WLAN im Produktionsnetz (kein Gäste-WLAN), das Port 8795
+      zum Rechner durchlässt. Ein festes, inventarisiertes Gerät, kein privates Tablet. Falls die IT kein
+      WLAN im Produktionsnetz zulässt: iPad per USB-C-Ethernet-Adapter ans Kabel.
 - [ ] Am Notebook: **Elgato-Stream-Deck-Software deinstalliert oder beendet.** Läuft sie mit,
       greift sie sich das Gerät und Satellite sieht es nicht. Klassischer Stolperstein.
 - [ ] Stream Deck XL an einem **ordentlichen USB-Anschluss** mit eigener Stromversorgung, kein
@@ -614,6 +623,9 @@ Der Grafik-Server hat **keine Anmeldung**. Wer die Adresse erreicht, kann Grafik
 schalten; dasselbe gilt für die Companion-Oberfläche auf Port 8000. Beides darf nur im internen
 Produktionsnetz erreichbar sein – **kein** Zugang aus Gäste-WLAN, **keine** Weiterleitung von
 aussen, **kein** Port-Forwarding.
+
+Das gilt auch für das iPad der Moderation: Die Seite `/moderator` zeigt zwar nur wenige Tasten, die
+Befehle dahinter sind aber dieselben offenen Adressen wie bei allen Controllern.
 
 Dass die Engine künftig täglich auf Sendung ist, verschärft das: eine Fehlbedienung von einem
 beliebigen Rechner im selben Netz wäre direkt im Programm sichtbar. Ob eine Zugangssicherung
