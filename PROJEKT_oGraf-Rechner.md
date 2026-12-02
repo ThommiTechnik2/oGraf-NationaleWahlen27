@@ -4,7 +4,7 @@ Stand: 02.12.2026 · Entwurf zur Abstimmung mit Technik, Redaktion, Design und I
 
 ## Worum es geht
 
-Ein vorhandener Tower-PC wird neu mit **CachyOS** aufgesetzt und zur **Grafik-Engine des Studios
+Ein vorhandener Tower-PC wird neu mit **AlmaLinux** aufgesetzt und zur **Grafik-Engine des Studios
 Bundeshaus**. Nicht für eine Sendung, sondern als feste Einrichtung für die Sendungen aus Bern:
 **Rundschau Talk**, **ecoTalk**, die **Wahlen** – und absehbar weitere.
 
@@ -245,8 +245,12 @@ Damit am Ende eine Entscheidung möglich ist und nicht eine Geschmacksfrage, geh
 ### Noch zu prüfen am vorhandenen Gerät
 - [ ] CPU und RAM: Richtwert ab 6 Kernen und 16 GB. Gleichzeitig laufen mehrere Browser-Renderer
       (CasparCG mit zwei HTML-Seiten, ggf. OBS), ein Container, die Python-Dienste und Companion.
-- [ ] GPU: für CasparCG und die Renderer sinnvoll. Bei NVIDIA den passenden Treiber einplanen
-      (Punkt 6.1); AMD ist unter Linux unkomplizierter, weil der Treiber im Kernel sitzt.
+- [ ] GPU: für CasparCG und die Renderer sinnvoll (CasparCG verlangt OpenGL 4.5). Bei NVIDIA den
+      passenden Treiber einplanen (Punkt 6.1); AMD ist unter Linux unkomplizierter, weil der
+      Treiber im Kernel sitzt. **Welches Modell genau, zuerst feststellen**
+      (`lspci -nn | grep -Ei 'vga|3d|display'`): NVIDIA mit proprietärem Treiber ist auf AlmaLinux
+      unkritisch, eine sehr neue AMD- oder Intel-GPU kann am älteren Mesa-Stand scheitern. Das ist
+      ein Prüfpunkt für Etappe 1, Schritt 1 – vor der Installation, nicht danach.
 - [ ] SSD: 500 GB reichen deutlich. Wichtiger ist, dass **kein** Datenträger vollläuft
       (Protokolle, Downloads) – im Dauerbetrieb ein realer Ausfallgrund, siehe Punkt 9.
 - [ ] Freier PCIe-Slot für die Duo 2 (und ob die Karte schon drin ist).
@@ -277,63 +281,162 @@ Damit am Ende eine Entscheidung möglich ist und nicht eine Geschmacksfrage, geh
 
 ---
 
-## 5. Betriebssystem: CachyOS
+## 5. Betriebssystem: AlmaLinux
 
-CachyOS ist Arch-basiert, also ein **rollendes** System: Pakete immer sehr aktuell, dafür kann ein
-Update etwas kaputt machen. Für eine Maschine, die täglich auf Sendung ist, heisst das:
+**Entschieden:** AlmaLinux 9.x. Vorher war CachyOS geplant; mit der Vorgabe, dass Defender und der
+Rapid7-Agent auf die Maschine müssen (Punkt 6.5), fiel das weg – beide unterstützen Arch nicht.
+AlmaLinux ist bei beiden Herstellern offiziell gelistet.
 
-- **Desktop:** GNOME, wie auf dem anderen Produktionsrechner – gleiche Bedienung, weniger Überraschungen.
-- **Kernel:** `linux-cachyos` ist Standard. Der Blackmagic-Treiber ist ein **DKMS-Modul** und wird
-  bei jedem Kernel-Update neu gebaut; bei sehr neuen Kerneln geht das manchmal schief. Deshalb
-  zusätzlich **`linux-lts`** installieren und im Bootmenü behalten: fällt die Duo 2 nach einem
-  Update aus, startet man über den LTS-Kernel und ist wieder auf Sendung.
-- **Snapshots:** Installation mit **Btrfs und Snapshots**. Ein missglücktes Update wird
-  zurückgerollt, statt neu installiert. Vor jedem Update ein Snapshot – das ist im Dauerbetrieb
-  die wichtigste einzelne Massnahme.
+AlmaLinux ist ein RHEL-Nachbau: kein rollendes System, sondern eine Enterprise-Distribution mit
+zehn Jahren Lebenszyklus, festem Kernel innerhalb einer Punktversion und Sicherheitsupdates
+dazwischen. Für eine Maschine, die täglich auf Sendung ist, passt das vom Charakter her besser als
+ein rollendes System – und die IT betreut es wie jede andere Server-Maschine im Haus. Bei mehreren
+Studios (Punkt 10) zählt das doppelt.
+
+### 5.1 Grundeinrichtung
+
+- **Version:** AlmaLinux **9.x**. Nicht 10 – der Blackmagic-Treiber ist dort nicht getestet
+  (Punkt 5.3).
+- **Desktop:** GNOME, wie auf dem anderen Produktionsrechner – gleiche Bedienung, weniger
+  Überraschungen. Defender unterstützt den Desktop-Einsatz ausdrücklich unabhängig von der
+  Desktop-Umgebung (Punkt 6.5).
+- **EPEL aktivieren** (`dnf install epel-release`). Ohne EPEL fehlt `dkms`, und damit lässt sich
+  der Blackmagic-Treiber nicht installieren. Das ist der erste Schritt, nicht ein Nachtrag.
+- **Kernel:** bleibt, was die Punktversion mitbringt. Damit entfällt das grösste Betriebsrisiko des
+  alten Plans – dass das Blackmagic-DKMS-Modul nach einem Kernel-Update nicht mehr baut. Ein
+  zweiter Kernel als Rückfall im Bootmenü ist nicht nötig.
+- **Secure Boot aus.** Ein unsigniertes Fremdmodul lädt die RHEL-Familie bei aktivem Secure Boot
+  nicht; der Blackmagic-Treiber ist genau das. Die Alternative wäre, das Modul bei jedem Neubau mit
+  einem eigenen MOK-Schlüssel zu signieren – für eine Maschine, die ohne Eingabe hochkommen soll,
+  ist «aus» die pragmatische Wahl, passend zum Entscheid gegen Festplattenverschlüsselung (Punkt 4).
+- **Snapshots über LVM-Thin.** Btrfs ist in der RHEL-Familie nicht der Standardweg. LVM-Thin-Snapshots
+  leisten dasselbe, sind aber nicht so fertig eingerichtet wie Btrfs mit Snapper: das muss bei der
+  Partitionierung **bewusst angelegt** werden, sonst steht man später ohne da. Der Grundsatz bleibt:
+  vor jedem Update ein Snapshot – im Dauerbetrieb die wichtigste einzelne Massnahme.
 - **Energieverwaltung:** Bildschirmschoner, Standby und Festplatten-Ruhezustand **aus**. Ein
   Rechner, der in den Standby geht, nimmt die SDI-Ausgabe mit.
-- **Zeit:** NTP muss laufen (`systemd-timesyncd` oder `chrony`, Zeitzone Europe/Zurich). Eine
-  falsche Uhr führt zu falschen «Stand»-Angaben in datengetriebenen Grafiken.
+- **Determinismus statt Spitzenleistung:** `tuned-adm profile latency-performance`. Das setzt
+  Governor, C-States und Scheduler-Parameter in einem Schritt – dokumentiert und unterstützt. Für
+  eine Grafik-Engine zählt, dass kein Frame zu spät kommt, nicht der Durchsatz.
+- **Zeit:** NTP muss laufen (`chrony`, Zeitzone Europe/Zurich). Eine falsche Uhr führt zu falschen
+  «Stand»-Angaben in datengetriebenen Grafiken.
 
-### Updates im Dauerbetrieb (statt eines einmaligen Freeze)
+### 5.2 Was das kostet – der ehrliche Teil
+
+Der Preis für die reguläre Unterstützung der Agenten fällt bei der Medien-Software an. Beides ist
+Ubuntu-Software, und das ist **Arbeit vor der ersten Sendung**, nicht während:
+
+- **CasparCG.** Die offiziellen Linux-Builds und die Anleitung für den headless Betrieb sind auf
+  Ubuntu 22.04/24.04 gebaut und getestet; für die RHEL-Familie gibt es keine Aussage. Zwei Wege:
+  das **offizielle Docker-Image** `casparcg/server` – Docker steht wegen Grist ohnehin auf der
+  Liste – oder selbst bauen. Beim Container ist die Durchreichung der DeckLink-Karte der Knackpunkt:
+  Gerät und Host-Treiber müssen hinein. Rechenleistung kostet der Container nicht, Docker ist
+  Namensraum-Trennung und keine Virtualisierung.
+- **OBS.** Offiziell gibt es Ubuntu-PPA und Flatpak; DeckLink aus einem Flatpak heraus ist mühsam.
+  Das macht Punkt 13.5 zur Entscheidung statt zur Option: geht die Ausgabe über CasparCG, fällt OBS
+  am besten ganz weg. Weniger Dienste, weniger was ausfallen kann.
+- **Kein AUR.** Was nicht in AppStream oder EPEL liegt, wird von Hand gebaut oder containerisiert:
+  CasparCG, Companion, der Blackmagic-Treiber. Umso wichtiger wird das Installationsskript aus
+  Punkt 6.2 – hier ist es keine Kür, sondern die Voraussetzung dafür, dass das Ganze übertragbar
+  bleibt (Punkt 10).
+- **Python.** AlmaLinux 9 bringt 3.9 als Standard, 3.11/3.12 als zusätzliche Pakete. Die
+  Startskripte müssen auf den richtigen Interpreter zeigen (Punkt 6.1 verlangt 3.11+).
+- **Grafikkarte.** Ein älterer Mesa-Stand kann bei einer sehr neuen AMD- oder Intel-GPU zum Problem
+  werden; bei NVIDIA mit dem proprietären Treiber ist AlmaLinux unkritisch. Welche Karte im Tower
+  steckt, ist noch offen (Punkt 4).
+- **Defender Vulnerability Management** wird auf AlmaLinux laut Microsoft derzeit *nicht*
+  unterstützt. Falls die IT genau das aus Defender haben will, ist das eine Rückfrage wert.
+
+### 5.3 Blackmagic-Treiber auf AlmaLinux
+
+Es gibt einen RPM-Weg – der Tarball von Blackmagic enthält `rpm/x86_64/`. Die Reihenfolge ist aber
+heikel, und drei Dinge stehen in keiner Anleitung:
+
+1. **`dkms` kommt aus EPEL**, nicht aus den Basis-Paketquellen (Punkt 5.1). Ohne aktiviertes EPEL
+   bricht die Installation des RPM an einer unauflösbaren Abhängigkeit ab. Der wahrscheinlichste
+   erste Fehlschlag.
+2. **Kernel-Header müssen exakt zum laufenden Kernel passen** – also
+   `dnf install kernel-devel-$(uname -r)`, nicht `dnf install kernel-devel`. Letzteres holt die
+   neueste Version, die nach einem Update neuer sein kann als der gestartete Kernel; dann schlägt
+   der DKMS-Build mit «kernel header version does not match» fehl. Ein mehrfach berichteter Fehler.
+3. **Secure Boot muss aus** (Punkt 5.1).
+
+Danach: RPM installieren (die Pakete sind nicht signiert, also `--nogpgcheck`), den Dienst
+**`DesktopVideoHelper.service` von Hand aktivieren** – er wird deaktiviert ausgeliefert und ohne
+ihn arbeitet die Karte nicht –, mit `dkms status` prüfen, dass das Modul gebaut wurde, und mit
+`BlackmagicFirmwareUpdater status` die Firmware der Duo 2 gegen den Treiber abgleichen. Eine Karte,
+die länger lag, braucht hier oft ein Update samt Neustart. **Das gehört vor die erste Sendung, nicht
+auf den Sendetag.**
+
+**Der Prüfpunkt, der über die Variante entscheidet: die Versionspaarung.** Dass der Kernel
+stillsteht, nimmt das *wiederkehrende* Risiko weg – nicht die *einmalige* Suche nach der passenden
+Kombination. In Foren berichten Anwender, dass Rocky 8.5 mit Desktop Video 12.3 lief, mit 12.8 aber
+nicht, und auf Rocky 9.5 schlug der DKMS-Build von 14.2a1 fehl. Treiberversion und
+Betriebssystem-Punktversion müssen also **einmal** zusammengesucht und dann **festgehalten** werden
+(Punkt 11, Etappe 1). Findet sich keine laufende Paarung, ist das das Abbruchkriterium – dann wäre
+Ubuntu LTS der Weg, wo CasparCG, OBS und der Treiber alle offiziell zu Hause sind.
+
+**Eine Einschränkung, die wir im Auge behalten:** Im Readme von Blackmagic Desktop Video 16.2 steht
+**Rocky Linux** in der Liste der getesteten Plattformen, AlmaLinux nicht. Technisch sind beide
+RHEL-9-Nachbauten und dasselbe RPM läuft mit hoher Wahrscheinlichkeit auf beiden – aber wenn der
+Treiber beim Test in Etappe 1 Zicken macht, ist ein Gegentest auf Rocky der erste Versuch, bevor
+man weiter sucht.
+
+### 5.4 Updates im Dauerbetrieb (statt eines einmaligen Freeze)
 Für die Wahlnacht galt: vier Wochen vorher keine Updates mehr. Als Engine braucht es eine Regel,
 die immer gilt:
 
-- Updates nur in **vereinbarten Wartungsfenstern**, nie am Sendetag.
+- Updates nur in **vereinbarten Wartungsfenstern**, nie am Sendetag. Auf AlmaLinux sind das
+  seltener und kleinere Updates als auf einem rollenden System – aber ein Sprung auf die nächste
+  Punktversion (9.5 → 9.6) bringt einen neuen Kernel mit und ist deshalb kein Routine-Update,
+  sondern ein geplanter Eingriff mit Funktionsprobe der ganzen Kette.
 - **Vor** dem Update Snapshot, **nach** dem Update Funktionsprobe über die ganze Kette
   (Punkt 11, Schritt 16) – besonders Duo 2 und CasparCG.
 - **Freeze vor Grossereignissen:** Session, Abstimmungssonntag, Wahlsonntag. Datum jeweils
   festlegen und einhalten.
+- **Ausnahme, die nicht in der Hand der Technik liegt:** Defender und der Rapid7-Agent
+  aktualisieren sich selbst (Punkt 6.5). Ob der Freeze auch für sie gilt, entscheidet die IT.
 - Wer darf aktualisieren? Im Dauerbetrieb nicht mehr «wer gerade davorsitzt». Gehört in Punkt 9.
 
 ---
 
-## 6. Benötigte Software (über den CachyOS-Standard hinaus)
+## 6. Benötigte Software (über den AlmaLinux-Standard hinaus)
 
-### 6.1 Aus den offiziellen Paketquellen
+### 6.1 Aus AppStream und EPEL
+
+**EPEL muss zuerst aktiviert sein** (`dnf install epel-release`) – mehrere Pakete hier stehen nicht
+in den Basis-Paketquellen.
 
 | Paket | Wofür |
 |---|---|
-| `python` (3.11+) | Grafik-Server, Daten-API, Datenabgleich. Weitere Python-Pakete braucht es nicht. |
-| `docker` + `docker-compose` (oder `podman`) | trägt den Grist-Container, falls Grist lokal läuft (Punkt 13.1) |
-| `obs-studio` | Browserquelle, Aufzeichnung/Stream – falls gebraucht (Punkt 13.5) |
-| `firefox` (oder `chromium`) | Menü, Web-Controller, Recherche-Seite, Grist-Oberfläche |
-| `openssh` | Fernwartung durch die Technik |
-| `avahi` + `nss-mdns` | macht den Rechner als `grafik-bern.local` auffindbar |
-| `git`, `unzip` | Projektordner und Sendungspakete holen |
-| `nvidia-open-dkms` **oder** `nvidia-dkms` | nur bei NVIDIA-Karte, passend zum Kernel |
+| `python3.11` (oder `python3.12`) | Grafik-Server, Daten-API, Datenabgleich. **Nicht** der Standard `python3` (3.9). Startskripte auf den richtigen Interpreter zeigen lassen. Weitere Python-Pakete braucht es nicht. |
+| `dkms` *(EPEL)* | Voraussetzung für den Blackmagic-Treiber. Ohne EPEL nicht vorhanden. |
+| `kernel-devel-$(uname -r)`, `kernel-headers`, `gcc`, `make`, `elfutils-libelf-devel` | zum Bauen des DKMS-Moduls. Version muss zum laufenden Kernel passen (Punkt 5.3). |
+| `podman` + `podman-compose` (oder `docker-ce` vom Hersteller-Repo) | trägt den Grist-Container (Punkt 13.1) und ggf. CasparCG (Punkt 5.2). Podman ist auf AlmaLinux der mitgelieferte Weg. |
+| `firefox` (oder `chromium` aus EPEL) | Menü, Web-Controller, Recherche-Seite, Grist-Oberfläche |
+| `openssh-server` | Fernwartung durch die Technik |
+| `avahi` + `nss-mdns` *(EPEL)* | macht den Rechner als `grafik-bern.local` auffindbar |
+| `git`, `unzip`, `tar` | Projektordner und Sendungspakete holen |
+| `tuned` | Profil `latency-performance` für gleichmässige Frameausgabe (Punkt 5.1) |
+| `lvm2` | LVM-Thin-Snapshots vor Updates (Punkt 5.1) |
+| NVIDIA-Treiber aus dem **NVIDIA-CUDA-Repo** oder ELRepo (`kmod-nvidia`) | nur bei NVIDIA-Karte. Nicht aus EPEL. |
 
-### 6.2 Aus dem AUR bzw. von Hand
+`obs-studio` steht **nicht** in dieser Liste: auf AlmaLinux gibt es kein offizielles Paket (Punkt
+5.2). Falls OBS gebraucht wird, kommt es als Flatpak – dann aber mit der DeckLink-Einschränkung.
+Zuerst Punkt 13.5 entscheiden.
+
+### 6.2 Vom Hersteller bzw. von Hand
 
 | Software | Quelle | Bemerkung |
 |---|---|---|
-| **Blackmagic Desktop Video** (Treiber + Setup) | AUR `decklink`, `decklink-gui` – oder DEB/RPM von Blackmagic | DKMS-Modul; Duo 2 im Desktop Video Setup auf das Profil mit **Anschlusspaaren** stellen |
-| **CasparCG Server** | GitHub-Release (Linux-Paket), alternativ AUR `casparcg-server` | Das Startskript findet CasparCG selbst und startet es mit `Komponenten/_server/casparcg/casparcg.config` |
-| **Bitfocus Companion 5.x** | AUR `companion-bin` bzw. AppImage | läuft **auf diesem Rechner**. Satellite-API einschalten, Konfiguration aus `Komponenten/_server/companion/` importieren (Punkt 7) |
+| **Blackmagic Desktop Video** (Treiber + Setup) | RPM aus dem Tarball von Blackmagic, `rpm/x86_64/` | Installation und Fallstricke in **Punkt 5.3**. Duo 2 im Desktop Video Setup auf das Profil mit **Anschlusspaaren** stellen |
+| **CasparCG Server** | Docker-Image `casparcg/server` **oder** selbst bauen | Kein RPM vorhanden (Punkt 5.2). Beim Container die DeckLink-Karte durchreichen. Das Startskript findet CasparCG selbst und startet es mit `Komponenten/_server/casparcg/casparcg.config` |
+| **Bitfocus Companion 5.x** | AppImage bzw. Linux-Tarball von Bitfocus | läuft **auf diesem Rechner**. Satellite-API einschalten, Konfiguration aus `Komponenten/_server/companion/` importieren (Punkt 7) |
 
-Für den Schritt ins nächste Studio: diese Installation gehört in ein **PKGBUILD oder ein
-Installationsskript**, damit sie wiederholbar ist. Solange sie nur in diesem Dokument steht, ist
-sie nicht übertragbar (Punkt 10).
+Für den Schritt ins nächste Studio: diese Installation gehört in ein **Installationsskript**, damit
+sie wiederholbar ist. Auf AlmaLinux ist das keine Kür – ohne AUR ist das Skript die einzige Stelle,
+an der die Handarbeit festgehalten wird. Solange sie nur in diesem Dokument steht, ist sie nicht
+übertragbar (Punkt 10).
 
 ### 6.3 Nicht als Paket: ins Projekt zu legen
 - **SRF-Schrift** nach `Komponenten/_gemeinsam/fonts/` – lizenzpflichtig, nicht im Repo. Bei einer
@@ -352,6 +455,56 @@ sie nicht übertragbar (Punkt 10).
 - **OneDrive-Client:** gibt es für Linux nicht offiziell. Der Projektordner kommt über Git auf den
   Rechner. Für eine feste Einrichtung ist Git ohnehin der richtige Weg – OneDrive ist kein
   Verteilweg für Produktionssoftware.
+
+### 6.5 Vorgaben der IT: Endpoint-Schutz
+
+Zwei Agenten sind von der IT gesetzt und stehen nicht zur Wahl:
+
+- **Microsoft Defender for Endpoint** (`mdatp`)
+- **Rapid7 Insight Agent** (`ir_agent`)
+
+In 6.1 gehören sie nicht: in AppStream und EPEL stehen sie nicht, sie kommen als RPM vom
+Hersteller. Formal also 6.2, von Hand.
+
+**Auf AlmaLinux sind beide offiziell unterstützt** – Microsoft listet AlmaLinux 8.4+ und 9.2+,
+Rapid7 führt Alma, Rocky und RHEL in derselben Tabelle. Das war der Grund für den Wechsel von
+CachyOS: Arch und seine Ableitungen stehen bei keinem von beiden drin, und Microsoft formuliert
+seine Liste ausdrücklich als abgeschlossen – nicht aufgeführte Distributionen sind nicht
+unterstützt, **auch wenn sie von einer unterstützten abgeleitet sind**. Mit AlmaLinux ist der
+Endpoint-Schutz regulär statt eine dokumentierte Lücke (Punkt 5).
+
+Ergänzend, weil es in der Diskussion aufkam: Microsoft hat die Unterstützung im Oktober 2026 auf
+Linux-**Desktops** ausgeweitet, und die Dokumentation sagt dazu, alle für Server unterstützten
+Distributionen seien auch auf dem Desktop unterstützt, **unabhängig von der Desktop-Umgebung**.
+Das ist für uns relevant: ältere Dokumentationsstände bezeichneten Workstation- und
+Desktop-Varianten als nicht unterstützt, was diese Maschine mit GNOME und automatischer Anmeldung
+betroffen hätte. Dieser Vorbehalt ist weg.
+
+**Lizenz:** Defender auf Linux-Desktops ist ein reines Unternehmensprodukt und verlangt laut
+Microsoft **Defender for Endpoint Plan 2** oder **Microsoft 365 E5/E7**. Eine kostenlose Stufe gibt
+es nicht. Im Haus ist entsprechend lizenziert, die Vorgabe ist also umsetzbar. Offen bleibt nur die
+Zuordnung: Defender for Endpoint wird **pro Benutzer oder pro Gerät** lizenziert, und diese Maschine
+ist ein Gerät ohne persönlichen Benutzer – sie meldet sich automatisch an einem technischen Konto an
+(Punkt 4). Welche Lizenz sie abdeckt, sagt die IT in einem Satz (Punkt 13.11).
+
+**Die Agenten laufen, aber mit Auflagen:**
+
+- **Ausnahmen eintragen, bevor die erste Sendung läuft:** Projektordner, `Komponenten/`,
+  Medienordner, CasparCG und das Renderer-Cache-Verzeichnis. Ein Echtzeit-Scanner, der bei jedem
+  Dateizugriff mitliest, kostet Frames. Auf 1080i50 ist das sichtbar, nicht theoretisch.
+- **Quarantäne ist ein Sendungsrisiko.** Beide Agenten können Dateien blockieren oder wegsperren.
+  Ein Fehlalarm auf dem selbst gebauten CasparCG oder auf dem Blackmagic-DKMS-Modul nimmt die
+  SDI-Ausgabe mit. Es braucht einen **benannten Kontakt bei der IT und einen Weg, eine Datei am
+  Sendetag in Minuten freizugeben** – nicht über ein Ticket mit Tagesfrist.
+- **Beide telefonieren nach Hause** (Punkt 7.4, Punkt 12.3). Wer die ausgehende Verbindung eng auf
+  BFS und Polis zieht, sperrt die Agenten mit aus. Dann melden sie nichts mehr und der Schutz steht
+  nur noch auf dem Papier.
+- **Nach jedem Kernel-Update prüfen, ob die Agenten noch laufen** – zusammen mit der Funktionsprobe
+  der Duo 2 (Punkt 11, Schritt 16). Auf AlmaLinux ist das seltener ein Thema als auf einem rollenden
+  System, aber eine Punktversion (9.5 → 9.6) bringt durchaus einen neuen Kernel mit.
+- **Last mit Agenten messen, nicht ohne.** Der PoC soll die Standfestigkeit zeigen (Punkt 3). Die
+  Agenten gehören dabei mitlaufend gemessen; schaltet man sie für den Test ab, misst man eine
+  Maschine, die es im Betrieb nicht gibt.
 
 ---
 
@@ -420,6 +573,7 @@ In der Companion-Konfiguration steht die Adresse des Grafik-Servers als **Base U
 | Port | Wofür |
 |---|---|
 | 443 (HTTPS) | BFS-Resultatdienst, opendata.swiss, Parlamentsdienste, Polis |
+| 443 (HTTPS) | Defender for Endpoint und Rapid7 Insight Agent zu ihren Hersteller-Clouds (Punkt 6.5). Zieladressen liefert die IT. |
 | 53 (DNS), 123 (NTP) | Namensauflösung und Uhrzeit |
 
 ### 7.5 Port 3000 bleibt frei
@@ -527,14 +681,29 @@ Bern beweist nur dann etwas, wenn der Aufbau wiederholbar ist. Dafür muss von A
 ## 11. Etappen und Arbeitsschritte
 
 ### Etappe 1 – Maschine aufsetzen
-1. Tower prüfen (Punkt 4), Duo 2 einbauen, Referenz anlegen, Platz und Patchung klären.
-2. CachyOS installieren: Btrfs mit Snapshots, GNOME, automatische Anmeldung, `linux-lts` dazu.
+1. Tower prüfen (Punkt 4), Duo 2 einbauen, Referenz anlegen, Platz und Patchung klären. **Dabei
+   die Grafikkarte feststellen** – sie entscheidet, ob der Mesa-Stand von AlmaLinux 9 reicht
+   (Punkt 5.2).
+2. **AlmaLinux 9.x installieren:** GNOME, automatische Anmeldung, **LVM-Thin bewusst anlegen**
+   (sonst später keine Snapshots), Secure Boot im BIOS aus, Energieverwaltung aus,
+   `tuned-adm profile latency-performance`, `chrony`. Dann **EPEL aktivieren** (Punkt 5.1).
 3. Netz einrichten: feste IP, Rechnername, Firewall – mit der IT (Punkt 8).
-4. Software installieren (Punkt 6), **Blackmagic-Treiber als erstes testen**
-   (Desktop Video Setup muss die Duo 2 sehen).
-5. Projektordner über Git holen, Skripte ausführbar machen, Datenbank entpacken.
-6. Datenquelle aufsetzen: Grist-Container bzw. Zugriff auf das zentrale Grist, API-Schlüssel,
+4. **Blackmagic-Treiber als erstes testen, vor allem anderen** (Punkt 5.3):
+   `kernel-devel-$(uname -r)`, RPM mit `--nogpgcheck`, `DesktopVideoHelper.service` aktivieren,
+   `dkms status` prüfen, Firmware abgleichen, Duo 2 im Desktop Video Setup auf Anschlusspaare.
+   **Die laufende Paarung aus Treiber- und AlmaLinux-Version festhalten.** Läuft keine, ist das das
+   Abbruchkriterium – dann Gegentest auf Rocky, danach Ubuntu LTS (Punkt 5.3).
+5. **CasparCG paketieren oder containerisieren** und mit der Duo 2 auf SDI testen (Punkt 5.2). Das
+   ist der zweite Brocken dieser Etappe und gehört nicht nach hinten geschoben.
+6. Restliche Software installieren (Punkt 6), Python 3.11 einrichten und die Startskripte darauf
+   zeigen lassen.
+7. **Defender und Rapid7 installieren** (Punkt 6.5), Ausnahmen eintragen, ausgehende Freigabe
+   prüfen – danach die Blackmagic- und CasparCG-Kette noch einmal testen.
+8. Projektordner über Git holen, Skripte ausführbar machen, Datenbank entpacken.
+9. Datenquelle aufsetzen: Grist-Container bzw. Zugriff auf das zentrale Grist, API-Schlüssel,
    `grist_sync.py setup`.
+10. **Alles Gemachte ins Installationsskript schreiben** (Punkt 6.2). Ohne AUR ist das die einzige
+    Stelle, an der die Handarbeit festgehalten wird – sonst ist sie beim nächsten Studio weg.
 
 ### Etappe 2 – Grafik auf Sendung bringen
 7. Anlage ohne SDI starten, Menü und Controller lokal prüfen.
@@ -632,9 +801,12 @@ nicht theoretisch und gehört ins Betriebsblatt.
 
 ### 12.3 Ausserdem ausgehend
 - **DNS (53)** und **NTP (123)** müssen funktionieren.
-- Zugang zu den **Arch/CachyOS-Paketquellen** und zum AUR – für Updates in den Wartungsfenstern
-  dauerhaft nötig, nicht nur beim Aufsetzen.
+- Zugang zu den **AlmaLinux-Paketquellen und EPEL** – für Updates in den Wartungsfenstern dauerhaft
+  nötig, nicht nur beim Aufsetzen. Dazu das Hersteller-Repo für den NVIDIA-Treiber, falls gebraucht.
 - Zugang zu **GitHub**, damit Engine und Sendungspakete über Git auf die Maschine kommen.
+- Zugang zu den **Hersteller-Clouds von Defender und Rapid7** (Punkt 6.5). Ohne den melden die
+  Agenten nichts und holen keine Signaturen – eine enge Freigabe nur auf BFS und Polis schaltet
+  den Endpoint-Schutz faktisch aus.
 - **Kein** eingehender Zugang aus dem Internet. Nirgends.
 
 ---
@@ -687,3 +859,20 @@ Anmeldung einbauen?
 **13.10 Name und Abgrenzung:** Das Repo heisst heute `oGraf-NationaleWahlen27` und die Skripte
 `Wahlen 2027 starten.sh`. Wenn daraus die Engine für alle Sendungen aus Bern wird, braucht es
 einen eigenen Ort für die Engine und einen pro Sendungspaket. Je früher getrennt, desto günstiger.
+
+**13.11 Betriebssystem – entschieden, aber mit Restpunkten.** Es wird **AlmaLinux 9.x** (Punkt 5).
+CachyOS ist damit vom Tisch: Defender und Rapid7 unterstützen Arch nicht, und die Lizenz für
+Defender ist im Haus vorhanden, also ist die Vorgabe nicht verhandelbar. Offen bleibt:
+
+- [ ] **Welche Defender-Lizenz deckt dieses Gerät ab?** Lizenziert wird pro Benutzer oder pro
+      Gerät; diese Maschine hat keinen persönlichen Benutzer, sie meldet sich automatisch an einem
+      technischen Konto an. Ein Satz von der IT genügt (Punkt 6.5).
+- [ ] **Zieladressen für die ausgehende Freigabe** von Defender und Rapid7 (Punkt 7.4, Punkt 12.3).
+- [ ] **Ausnahmeliste** für die Echtzeit-Scanner und der **benannte Kontakt** für eine Freigabe aus
+      der Quarantäne am Sendetag (Punkt 6.5).
+- [ ] **Versionspaarung Treiber/OS** – muss in Etappe 1 gefunden und festgehalten werden. Findet
+      sich keine, ist das Abbruchkriterium erreicht: dann Gegentest auf Rocky Linux, danach Ubuntu LTS
+      (Punkt 5.3).
+- [ ] **CasparCG: Container oder selbst bauen?** Entscheidet sich beim ersten Test (Punkt 5.2).
+- [ ] **Nutzt die IT Defender Vulnerability Management?** Das wird auf AlmaLinux derzeit nicht
+      unterstützt (Punkt 5.2).
