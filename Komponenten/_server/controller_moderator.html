@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moderation">
+<title>Moderation – Videowand</title>
+<style>
+  :root { --bg: #15181c; --panel: #1f2328; --taste: #2b3037; --text: #e8eaed; --leise: #9aa0a6;
+          --onair: #d0213c; --ok: #3a9d5d; --naechste: #8a5a12; --gewaehlt: #2a78be; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  /* Reiter */
+  nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; background: var(--panel); border-bottom: 1px solid #000; }
+  nav button { padding: 16px 10px; border-radius: 12px; background: var(--taste); font-size: 19px; font-weight: 700; letter-spacing: .03em;
+               display: flex; align-items: center; justify-content: center; gap: 10px; }
+  nav button.aktiv { background: var(--gewaehlt); }
+  nav .lampe { width: 14px; height: 14px; border-radius: 50%; background: #4a5058; flex: none; }
+  nav .lampe.onair { background: var(--onair); box-shadow: 0 0 10px var(--onair); }
+
+  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .bereich[hidden] { display: none; }
+
+  /* Statuszeile */
+  .status { padding: 14px 18px; border-radius: 12px; background: var(--panel); font-size: 22px; font-weight: 700; margin-bottom: 14px;
+            display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
+  .status.onair { background: var(--onair); }
+  .status small { font-size: 15px; font-weight: 500; opacity: .85; }
+
+  /* Ablauf-Tasten */
+  .ablauf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+  .ablauf.zwei { grid-template-columns: repeat(2, 1fr); }
+  .gross { min-height: 110px; border-radius: 16px; background: var(--taste); font-size: 24px; font-weight: 800; letter-spacing: .04em;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: transform .05s; }
+  .gross small { font-size: 13px; font-weight: 500; opacity: .8; letter-spacing: 0; }
+  .gross:active { transform: scale(0.97); }
+  .gross.ein { background: #2f5d3e; } .gross.aus { background: #6b2430; } .gross.weiter { background: #2a4f78; }
+  .gross:disabled { opacity: .3; cursor: default; transform: none; }
+
+  /* Seiten-Sprung */
+  .seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .seite { min-height: 70px; border-radius: 12px; background: var(--taste); font-size: 17px; font-weight: 700; padding: 8px;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+  .seite small { font-size: 12px; font-weight: 500; color: var(--leise); }
+  .seite.onair { background: var(--onair); } .seite.onair small { color: #ffd9de; }
+  .seite.naechste { background: var(--naechste); } .seite.naechste small { color: #ffe6bf; }
+  .seite:active { transform: scale(0.97); }
+
+  /* Zahlen */
+  .daten { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .daten h2 { margin: 0 0 2px; font-size: 19px; } .daten .unter { color: var(--leise); font-size: 14px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid #2c3137; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--leise); font-weight: 500; font-size: 14px; }
+  td .farbe { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 10px; vertical-align: -2px; }
+  tr.seitenstart td { border-top: 2px solid #3a4048; }
+  tr.onair td { background: rgba(208,33,60,.22); } tr.naechste td { background: rgba(138,90,18,.30); }
+  .plus { color: #6fb1ea; } .minus { color: #f0788a; }
+
+  .wert { font-size: 96px; font-weight: 800; line-height: 1.1; text-align: center; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .mitte { text-align: center; color: var(--leise); }
+  .meldung { margin-top: 12px; color: #f6c26b; min-height: 1.4em; font-size: 15px; }
+
+  /* iPad hochkant / schmal: Ablauf 2×2 */
+  @media (max-width: 700px) { .ablauf { grid-template-columns: repeat(2, 1fr); } .gross { min-height: 90px; } }
+</style>
+</head>
+<body>
+<nav>
+  <button data-reiter="nat"><span class="lampe"></span>NATIONAL</button>
+  <button data-reiter="ch"><span class="lampe"></span>SCHWEIZ</button>
+  <button data-reiter="wb"><span class="lampe"></span>BETEILIGUNG</button>
+</nav>
+<main>
+  <!-- National und Schweiz: gleicher Aufbau, wird per JS zweimal befüllt -->
+  <section class="bereich" id="bereich-nat" hidden></section>
+  <section class="bereich" id="bereich-ch" hidden></section>
+  <section class="bereich" id="bereich-wb" hidden>
+    <div class="status" data-feld="status">–</div>
+    <div class="ablauf zwei">
+      <button class="gross ein" data-befehl="ein">EIN</button>
+      <button class="gross aus" data-befehl="aus">AUS</button>
+    </div>
+    <div class="daten">
+      <div class="mitte" data-feld="quelle">–</div>
+      <div class="wert" data-feld="wert">–</div>
+      <div class="mitte" data-feld="vorwahl"></div>
+    </div>
+    <div class="meldung" data-feld="meldung"></div>
+  </section>
+</main>
+<script>
+// Nur Ablauf-Befehle: DATEN NEU, LEEREN, VON VORNE, Institut und Seiten-Einteilung bleiben bei der Regie.
+const API = k => `/controller/api/${k}/`
+const TITEL = { nat: 'Hochrechnung National', ch: 'Hochrechnung Schweiz', wb: 'Wahlbeteiligung' }
+const MODUS = { hochrechnung: 'Hochrechnung', resultat: 'Resultat', zwischenstand: 'Zwischenstand' }
+const zustand = {}
+
+// --- Aufbau National / Schweiz ---
+for (const k of ['nat', 'ch']) {
+  document.getElementById(`bereich-${k}`).innerHTML = `
+    <div class="status" data-feld="status">–</div>
+    <div class="ablauf">
+      <button class="gross ein" data-befehl="ein">EIN<small></small></button>
+      <button class="gross weiter" data-befehl="weiter">WEITER</button>
+      <button class="gross" data-befehl="zurueck">ZURÜCK</button>
+      <button class="gross aus" data-befehl="aus">AUS</button>
+    </div>
+    <div class="seiten" data-feld="seiten"></div>
+    <div class="daten">
+      <h2 data-feld="t1">–</h2><div class="unter" data-feld="t2"></div>
+      <table><thead><tr><th>Partei</th><th>Anteil</th><th>±</th><th class="sitze">Sitze</th><th class="sitze">±</th></tr></thead>
+        <tbody data-feld="tabelle"></tbody></table>
+    </div>
+    <div class="meldung" data-feld="meldung"></div>`
+}
+for (const k of ['nat', 'ch', 'wb']) {
+  document.querySelectorAll(`#bereich-${k} [data-befehl]`).forEach(b => { b.onclick = () => befehl(k, b.dataset.befehl) })
+}
+const feld = (k, n) => document.querySelector(`#bereich-${k} [data-feld=${n}]`)
+
+// --- Reiter ---
+function reiter (k) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('aktiv', b.dataset.reiter === k))
+  document.querySelectorAll('.bereich').forEach(s => { s.hidden = s.id !== `bereich-${k}` })
+  document.title = `Moderation – ${TITEL[k]}`
+  try { localStorage.setItem('moderator-reiter', k) } catch (e) {}
+}
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => reiter(b.dataset.reiter) })
+reiter((() => { try { return localStorage.getItem('moderator-reiter') } catch (e) {} })() || 'nat')
+
+// --- Server ---
+async function befehl (k, cmd) {
+  try {
+    const r = await fetch(API(k) + cmd, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    const d = await r.json()
+    if (!r.ok) { feld(k, 'meldung').textContent = d.title || d.fehler || `Fehler ${r.status}`; laden(k); return }
+    zeigen(k, d)
+  } catch (e) { feld(k, 'meldung').textContent = 'Grafik-Server nicht erreichbar' }
+}
+async function laden (k) {
+  try { zeigen(k, await (await fetch(API(k) + 'zustand')).json()) }
+  catch (e) { feld(k, 'meldung').textContent = 'Grafik-Server nicht erreichbar' }
+}
+function alleLaden () { ['nat', 'ch', 'wb'].forEach(laden) }
+alleLaden(); setInterval(alleLaden, 1500)
+
+// --- Anzeige ---
+function fmtDiff (v, stellen) {
+  if (typeof v !== 'number') return ''
+  const g = Number(v.toFixed(stellen))
+  if (g === 0) return `±${(0).toFixed(stellen)}`
+  return `${g > 0 ? '+' : '-'}${Math.abs(g).toFixed(stellen)}`
+}
+function quelle (m) {
+  m = m || {}
+  return (MODUS[m.modus] || m.modus || '') + (m.modus === 'hochrechnung' && m.hochrechnung_nr ? ` Nr. ${m.hochrechnung_nr}` : '') + (m.institut ? ` · ${m.institut}` : '')
+}
+function zeigen (k, d) {
+  zustand[k] = d
+  document.querySelector(`nav [data-reiter=${k}] .lampe`).classList.toggle('onair', !!d.auf_sendung)
+  if (k === 'wb') return zeigenWb(d)
+
+  const da = d.daten
+  const ns = d.naechster_start
+  const naechsteSeite = ns ? ns.seite : null
+  // Wer kommt als Nächstes? National kennt die Partei (Schritt), Schweiz nur die Seite.
+  const ab = ns ? (k === 'nat' && da ? da.parteien[ns.schritt]?.kurz : `Seite ${ns.seite}`) : ''
+
+  const st = feld(k, 'status')
+  st.className = `status ${d.auf_sendung ? 'onair' : ''}`
+  st.innerHTML = d.auf_sendung
+    ? `ON AIR <small>${k === 'nat' && d.partei_aktuell ? d.partei_aktuell + ' · ' : ''}Seite ${d.seite_aktuell} von ${d.seiten.length}</small>`
+    : (da ? `BEREIT <small>${ab ? 'nächste Einblendung ab ' + ab : ''}${ns && (ns.schritt > 0 || ns.seite > 1) ? ' (fortsetzen)' : ''}</small>` : 'KEINE DATEN')
+
+  const b = n => document.querySelector(`#bereich-${k} [data-befehl=${n}]`)
+  b('ein').disabled = d.auf_sendung || !da
+  b('ein').querySelector('small').textContent = !d.auf_sendung && ab ? `ab ${ab}` : ''
+  b('weiter').disabled = !d.auf_sendung
+  b('zurueck').disabled = !d.auf_sendung || !d.schritt
+  b('aus').disabled = !d.auf_sendung
+
+  // Seiten-Sprungtasten (nur neu bauen, wenn sich die Anzahl ändert)
+  const sw = feld(k, 'seiten')
+  if (sw.children.length !== d.seiten.length) {
+    sw.innerHTML = ''
+    d.seiten.forEach(s => {
+      const t = document.createElement('button')
+      t.className = 'seite'; t.dataset.seite = s.seite
+      t.innerHTML = `SEITE ${s.seite}<small></small>`
+      t.onclick = () => befehl(k, `seite/${s.seite}`)
+      sw.appendChild(t)
+    })
+  }
+  sw.querySelectorAll('.seite').forEach(t => {
+    const n = Number(t.dataset.seite), s = d.seiten[n - 1]
+    t.querySelector('small').textContent = s ? s.parteien.join(' · ') : ''
+    t.classList.toggle('onair', d.auf_sendung && d.seite_aktuell === n)
+    t.classList.toggle('naechste', !d.auf_sendung && naechsteSeite === n)
+  })
+
+  feld(k, 't1').textContent = da ? da.titel : 'Noch keine Daten'
+  feld(k, 't2').textContent = da ? [da.untertitel, quelle(d.meta)].filter(Boolean).join(' · ') : ''
+  const tb = feld(k, 'tabelle'); tb.innerHTML = ''
+  let mitSitzen = false
+  if (da) {
+    const stellen = da.nachkommastellen
+    let idx = 0
+    d.seiten.forEach(s => s.parteien.forEach((_, j) => {
+      const pi = idx, p = da.parteien[idx++]
+      if (!p) return
+      if (p.sitze != null) mitSitzen = true
+      const erste = d.seiten.slice(0, s.seite - 1).reduce((n, x) => n + x.parteien.length, 0)
+      const onair = d.auf_sendung && d.seite_aktuell === s.seite && (k === 'ch' || (pi <= d.schritt && pi >= erste))
+      const naechste = !d.auf_sendung && ns && (k === 'ch' ? ns.seite === s.seite : pi === ns.schritt)
+      const tr = document.createElement('tr')
+      tr.className = [j === 0 ? 'seitenstart' : '', onair ? 'onair' : '', naechste ? 'naechste' : ''].join(' ')
+      tr.innerHTML = `<td><span class="farbe" style="background:${p.farbe}"></span>${p.kurz}</td>
+        <td>${typeof p.staerke === 'number' ? p.staerke.toFixed(stellen) + '%' : '–'}</td>
+        <td class="${p.staerke_diff > 0 ? 'plus' : p.staerke_diff < 0 ? 'minus' : ''}">${p.staerke_diff_unsicher && typeof p.staerke_diff === 'number' ? '±' + Math.abs(p.staerke_diff).toFixed(stellen) : fmtDiff(p.staerke_diff, stellen)}</td>
+        <td class="sitze">${p.sitze ?? ''}</td><td class="sitze ${p.sitze_diff > 0 ? 'plus' : p.sitze_diff < 0 ? 'minus' : ''}">${fmtDiff(p.sitze_diff, 0)}</td>`
+      tb.appendChild(tr)
+    }))
+  }
+  document.querySelectorAll(`#bereich-${k} .sitze`).forEach(c => { c.hidden = !mitSitzen })
+  feld(k, 'meldung').textContent = d.renderer_verbunden === false ? 'Renderer nicht verbunden' : (d.meldung || '')
+}
+function zeigenWb (z) {
+  const st = feld('wb', 'status')
+  st.className = `status ${z.auf_sendung ? 'onair' : ''}`
+  st.textContent = z.auf_sendung ? 'ON AIR' : 'BEREIT'
+  const w = z.daten && z.daten.wert
+  document.querySelector('#bereich-wb [data-befehl=ein]').disabled = z.auf_sendung
+  document.querySelector('#bereich-wb [data-befehl=aus]').disabled = !z.auf_sendung
+  feld('wb', 'wert').textContent = w != null ? w.toFixed(1) + '%' : 'kein Wert'
+  feld('wb', 'quelle').textContent = quelle(z.meta) || '–'
+  const m = z.meta || {}
+  feld('wb', 'vorwahl').textContent = m.vorwahl != null ? `Vorwahl ${m.vorwahl.toFixed(1)}%` : ''
+  feld('wb', 'meldung').textContent = z.renderer_verbunden ? (z.meldung || '') : 'Videowand-Renderer nicht verbunden'
+}
+</script>
+</body>
+</html>

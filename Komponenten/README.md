@@ -33,6 +33,7 @@ Komponenten/
     ├── controller_schweiz.html Web-Controller Hochrechnung Schweiz
     ├── controller_bauchbinden.html  Web-Controller Bauchbinden
     ├── controller_programmhinweise.html  Web-Controller Programmhinweise
+    ├── controller_moderator.html  Touch-Bedienung für die Moderation (iPad): National, Schweiz, Beteiligung
     ├── companion/              Companion-Konfiguration (Stream Deck XL) und Generator
     └── test/                   End-to-End-Tests (Playwright)
 ```
@@ -62,6 +63,7 @@ python3 grafik_server.py              # Port 8795; zum Testen mit 2023: --jahr 2
 | **Web-Controller Videowand National** | `http://127.0.0.1:8795/controller/national` |
 | **Web-Controller Bauchbinden** | `http://127.0.0.1:8795/controller/bauchbinden` |
 | **Web-Controller Programmhinweise** | `http://127.0.0.1:8795/controller/programmhinweise` |
+| **Moderator-Bedienung (iPad, Touch)** | `http://127.0.0.1:8795/moderator` |
 | oGraf-Server-API | `http://127.0.0.1:8795/ograf/v1/` |
 
 In OBS bei der Browserquelle „Seite neu laden, wenn Szene aktiv wird“ **aus** lassen.
@@ -300,7 +302,6 @@ Getestet mit dem eigenen Server und Chrome als Renderer. Mit dem SuperFly-Refere
 
 - SRF-Schrift → `hochrechnung-kanton/fonts/`, `hochrechnung-schweiz/fonts/` und `bauchbinde/fonts/` (bis dahin Ersatzschrift).
 - Kantonswappen → `hochrechnung-kanton/wappen/` (fehlen sie, bleibt der Platz leer).
-- Touch-Oberfläche für die Moderation (später).
 
 ## Test
 

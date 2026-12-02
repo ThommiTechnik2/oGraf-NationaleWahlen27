@@ -1679,6 +1679,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._datei(os.path.join(HIER, "controller_beteiligung.html"))
             if pfad == "/controller/national" and methode == "GET":
                 return self._datei(os.path.join(HIER, "controller_national.html"))
+            if pfad in ("/moderator", "/controller/moderator") and methode == "GET":
+                return self._datei(os.path.join(HIER, "controller_moderator.html"))
             if pfad in ("/sd/caspar/neu", "/controller/api/caspar/neu"):
                 if not CASPAR:
                     raise ServerFehler(409, "CasparCG ist nicht eingerichtet (--casparcg)")

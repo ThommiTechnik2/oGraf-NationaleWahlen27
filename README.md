@@ -287,6 +287,7 @@ Wenn gar nichts mehr geht: alles mit Ctrl+C beenden und bei **B2** neu beginnen.
 | Controller Videowand National | `http://127.0.0.1:8795/controller/national` |
 | Controller Wahlbeteiligung | `http://127.0.0.1:8795/controller/beteiligung` |
 | Controller Auszählungsstand | `http://127.0.0.1:8795/controller/auszaehlung` |
+| Moderator-Bedienung (iPad) | `http://127.0.0.1:8795/moderator` |
 | Recherche (Moderation) | `http://127.0.0.1:8795/recherche` |
 | oGraf-Server-API | `http://127.0.0.1:8795/ograf/v1/` |
 | Daten-API | `http://127.0.0.1:8790/api` |
@@ -294,6 +295,25 @@ Wenn gar nichts mehr geht: alles mit Ctrl+C beenden und bei **B2** neu beginnen.
 
 Soll ein zweiter Rechner (z. B. Stream Deck an einem anderen Mac) zugreifen: Grafik-Server mit `--host 0.0.0.0`
 starten und statt `127.0.0.1` die IP dieses Macs verwenden.
+
+### iPad für die Moderation
+Für den Moderationstisch gibt es eine eigene Touch-Seite **`/moderator`** mit drei Reitern:
+**National**, **Schweiz** und **Beteiligung**. Der Moderator kann dort nur den Ablauf bedienen
+(EIN, WEITER, ZURÜCK, AUS und die Seiten-Tasten; bei der Beteiligung nur EIN/AUS). DATEN NEU, LEEREN,
+VON VORNE, Institut und Seiten-Einteilung bleiben bei der Regie. Eine rote Lampe im Reiter zeigt, was gerade auf
+Sendung ist, auch wenn ein anderer Reiter offen ist. Von der Seite führt kein Link zu anderen Controllern.
+
+1. Grafik-Server im Netz erreichbar starten (`--host 0.0.0.0`, unter Linux macht das das Startskript).
+2. Auf dem iPad in Safari `http://<IP des Grafikrechners>:8795/moderator` öffnen.
+3. Teilen → **Zum Home-Bildschirm**: Die Seite startet dann im Vollbild ohne Safari-Leisten.
+
+Regie-Controller und iPad steuern dieselbe Grafik; was die eine Seite macht, sieht die andere nach spätestens
+1,5 Sekunden. Achtung: Hochrechnung Schweiz teilt sich den Platz mit Hochrechnung Kanton. Blendet der
+Moderator «Schweiz» ein, wird eine laufende Kantons-Hochrechnung vorher ausgeblendet.
+Der Grafik-Server hat keine Anmeldung: Das iPad nur im internen Produktionsnetz betreiben.
+
+Auch die Regie-Controller National, Schweiz und Wahlbeteiligung lassen sich auf einem Tablet bedienen:
+Unter 1000 px Breite (iPad hochkant) stehen Tasten und Datentabelle untereinander statt nebeneinander.
 
 ---
 
