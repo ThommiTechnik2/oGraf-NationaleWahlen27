@@ -3,7 +3,7 @@
 Diese Anleitung bringt die ganze Anlage vom ausgeschalteten Mac bis zur vorführbaren Grafik.
 Sie ist so geschrieben, dass sie auch jemand ohne Vorwissen abarbeiten kann.
 
-> **Kurzfassung:** Im Ordner «Wahlen 2027» doppelklicken auf **`Wahlen 2027 starten.command`** → Wahljahr wählen →
+> **Kurzfassung:** Im Projektordner «oGraf-NationaleWahlen27» doppelklicken auf **`Wahlen 2027 starten.command`** → Wahljahr wählen →
 > das Menü öffnet sich im Browser. In OBS die Browserquelle einmal aktualisieren. Fertig. (Details: Teil B.)
 
 ---
@@ -40,8 +40,12 @@ Dazu Grist (in OrbStack/Docker) und OBS. Die Fenster müssen offen bleiben, sola
 
 Abhaken, dann muss das nie wieder gemacht werden.
 
-1. **Projektordner lokal verfügbar.** Im Finder `OneDrive-SRGSSR › 01 - Beruflich › Claude › oGraf › Wahlen 2027`
-   rechts anklicken → **«Immer auf diesem Gerät behalten»**. Sonst fehlen Dateien, wenn das Netz weg ist.
+1. **Projektordner von GitHub holen.** Im Terminal:
+   ```bash
+   mkdir -p ~/github && cd ~/github
+   git clone https://github.com/ThommiTechnik2/oGraf-NationaleWahlen27.git
+   ```
+   Später den neuesten Stand holen: im Projektordner `git pull`. Alle Änderungen laufen nur über GitHub.
 2. **Python 3.** Terminal öffnen und eingeben:
    ```bash
    python3 --version
@@ -59,7 +63,7 @@ Abhaken, dann muss das nie wieder gemacht werden.
    ⚠️ Der Schlüssel gehört **nur** in diese Datei – nie in den Projektordner, nie in einen Chat oder eine Mail.
 5. **Datenbank entpackt.** Im Ordner `Daten/Datenbank` muss `wahlen.sqlite` liegen. Fehlt sie:
    ```bash
-   cd ~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"/Daten/Datenbank
+   cd ~/github/oGraf-NationaleWahlen27/Daten/Datenbank
    unzip wahlen.sqlite.zip
    python3 wahlen_db.py views wahlen.sqlite
    ```
@@ -74,7 +78,7 @@ Abhaken, dann muss das nie wieder gemacht werden.
 9. **Historie für die Recherche laden** (braucht Internet, dauert etwa eine Minute; einmal vor der Wahl, gern im
    Sommer 2027 noch einmal, damit die neuesten Ratsmitglieder drin sind):
    ```bash
-   cd ~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"/Daten/Datenbank
+   cd ~/github/oGraf-NationaleWahlen27/Daten/Datenbank
    python3 historie_laden.py
    ```
    Lädt die Ratsmitglieder seit 1848 (Parlamentsdienste) und die Parteistärke seit 1971 (BFS) in `wahlen.sqlite`.
@@ -99,10 +103,10 @@ Abhaken, dann muss das nie wieder gemacht werden.
 ### Schnellstart mit dem Startskript (empfohlen)
 
 1. **OBS** starten.
-2. Im Finder im Ordner «Wahlen 2027» doppelklicken auf **`Wahlen 2027 starten.command`**.
+2. Im Finder im Projektordner «oGraf-NationaleWahlen27» doppelklicken auf **`Wahlen 2027 starten.command`**.
    - Beim allerersten Mal fragt macOS evtl. nach: Rechtsklick auf die Datei → **Öffnen** → **Öffnen**.
    - Meldet macOS «keine Berechtigung»: einmal im Terminal
-     `chmod +x ~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"/*.command`
+     `chmod +x ~/github/oGraf-NationaleWahlen27/*.command`
 3. Es erscheint die Frage nach dem Wahljahr: **2023 (Probe)** für Proben und Präsentationen, **2027 (Wahltag)** am Wahltag.
    (Ohne Antwort nach 20 Sekunden: 2023.)
 4. Das Skript prüft alles der Reihe nach (✔ grün, ! gelb, ✘ rot), startet bei Bedarf Grist in OrbStack,
@@ -127,7 +131,7 @@ Alle Befehle beginnen im Projektordner. Damit man den langen Pfad nicht jedes Ma
 in jedem neuen Terminal-Fenster zuerst so setzen:
 
 ```bash
-W=~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"
+W=~/github/oGraf-NationaleWahlen27
 ```
 
 ### B1. Grist starten
@@ -139,7 +143,7 @@ W=~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2
 ### B2. Terminal 1 – Daten-API
 Terminal öffnen (Programme › Dienstprogramme › Terminal):
 ```bash
-W=~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"
+W=~/github/oGraf-NationaleWahlen27
 cd "$W/Daten/Datenbank"
 python3 wahlen_api.py --jahr 2023
 ```
@@ -149,7 +153,7 @@ python3 wahlen_api.py --jahr 2023
 ### B3. Terminal 2 – Grist-Abgleich
 Neues Terminal-Fenster (**Cmd+N**):
 ```bash
-W=~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"
+W=~/github/oGraf-NationaleWahlen27
 cd "$W/Daten/Datenbank"
 python3 grist_sync.py loop --intervall 10 --jahr 2023
 ```
@@ -160,7 +164,7 @@ Was in Grist freigegeben wird (Häkchen **Freigegeben**), ist damit nach höchst
 ### B4. Terminal 3 – Grafik-Server
 Neues Terminal-Fenster (**Cmd+N**):
 ```bash
-W=~/Library/CloudStorage/OneDrive-SRGSSR/"01 - Beruflich"/Claude/oGraf/"Wahlen 2027"
+W=~/github/oGraf-NationaleWahlen27
 cd "$W/Komponenten/_server"
 python3 grafik_server.py --jahr 2023 --seiten-schweiz 3,3,2,3
 ```
@@ -338,12 +342,15 @@ Für Linux gibt es `Wahlen 2027 starten.sh` und `Wahlen 2027 stoppen.sh`; sie tu
 
 **Einmalig einrichten**
 
-1. **Projektordner kopieren.** OneDrive hat keinen offiziellen Linux-Client: den Ordner `Wahlen 2027` per USB-Stick
-   oder Netzwerk z. B. nach `~/Wahlen 2027` kopieren. Achtung: Änderungen auf dem Linux-Rechner gehen dann
-   nicht automatisch zurück in OneDrive.
-2. **Skripte ausführbar machen** (Kopieren verliert das oft):
+1. **Projektordner von GitHub holen** (wie A1):
    ```bash
-   cd ~/"Wahlen 2027"
+   mkdir -p ~/github && cd ~/github
+   git clone https://github.com/ThommiTechnik2/oGraf-NationaleWahlen27.git
+   ```
+   Später den neuesten Stand holen: im Projektordner `git pull`.
+2. **Skripte ausführbar machen** (falls nötig):
+   ```bash
+   cd ~/github/oGraf-NationaleWahlen27
    chmod +x "Wahlen 2027 starten.sh" "Wahlen 2027 stoppen.sh"
    ```
 3. **Docker für Grist:**

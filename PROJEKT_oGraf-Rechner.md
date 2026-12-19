@@ -453,9 +453,6 @@ an der die Handarbeit festgehalten wird. Solange sie nur in diesem Dokument steh
 ### 6.4 Was **nicht** gebraucht wird
 - **CasparCG als Template-Player:** nein. CasparCG spielt nur die Renderer-Seiten des
   Grafik-Servers ab und schiebt sie auf SDI.
-- **OneDrive-Client:** gibt es für Linux nicht offiziell. Der Projektordner kommt über Git auf den
-  Rechner. Für eine feste Einrichtung ist Git ohnehin der richtige Weg – OneDrive ist kein
-  Verteilweg für Produktionssoftware.
 
 ### 6.5 Vorgaben der IT: Endpoint-Schutz
 
