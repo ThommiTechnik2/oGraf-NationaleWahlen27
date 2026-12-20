@@ -15,10 +15,11 @@
   .badge.onair { background: var(--onair); }
   main { padding: 20px; max-width: 720px; }
   .wert { font-size: 64px; font-weight: 700; margin: 6px 0; } .leise { color: var(--leise); }
-  .tasten { display: flex; gap: 10px; margin: 18px 0; }
+  .tasten { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
   button { border: 0; border-radius: 10px; background: var(--taste); color: var(--text); padding: 18px 26px; font-size: 16px; font-weight: 700; cursor: pointer; }
-  button.ein { background: #2f5d3e; } button.aus { background: #6b2430; } button:hover { filter: brightness(1.2); }
+  button.ein { background: #2f5d3e; } button.aus { background: #6b2430; } @media (hover: hover) { button:hover { filter: brightness(1.2); } }
   #meldung { color: #f6d39a; min-height: 1.4em; }
+  button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>

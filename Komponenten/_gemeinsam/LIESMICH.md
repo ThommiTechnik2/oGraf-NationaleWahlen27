@@ -14,7 +14,7 @@ python3 verteilen.py
 ```
 
 Jede oGraf-Grafik muss laut EBU-Richtlinie ein vollständiges Paket sein. Deshalb werden die Dateien
-kopiert und nicht verknüpft. Verknüpfungen (Symlinks) synchronisiert OneDrive ausserdem nicht zuverlässig.
+kopiert und nicht verknüpft.
 
 **Neue Schrift oder neues Wappen:** Datei hier ablegen, bei Schriften in `fonts.json` eintragen,
 dann `python3 verteilen.py` oder neu starten.

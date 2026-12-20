@@ -11,7 +11,7 @@
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; }
   header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid #000; flex-wrap: wrap; }
   header a.menu { color: var(--text); background: var(--taste); padding: 4px 10px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; }
-  header a.menu:hover { background: var(--taste-hover); }
+  @media (hover: hover) { header a.menu:hover { background: var(--taste-hover); } }
   header h1 { font-size: 17px; margin: 0; font-weight: 600; }
   header a { color: var(--leise); font-size: 13px; }
   .badge { padding: 3px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; background: var(--taste); }
@@ -22,7 +22,7 @@
            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px;
            user-select: none; transition: background .1s, transform .05s; overflow: hidden; text-align: center;
            font-size: 13px; font-weight: 700; letter-spacing: .03em; }
-  .taste:hover { background: var(--taste-hover); }
+  @media (hover: hover) { .taste:hover { background: var(--taste-hover); } }
   .taste:active { transform: scale(0.96); }
   .taste small { font-size: 10px; font-weight: 500; color: var(--leise); letter-spacing: 0; line-height: 1.2; }
   .taste.leer { background: #191c20; cursor: default; }
@@ -53,6 +53,9 @@
   kbd { background: var(--taste); border-radius: 3px; padding: 0 5px; font-size: 11px; }
   .vorschau { margin-top: 16px; position: relative; width: 100%; aspect-ratio: 16/9; background: #3a4a55; border-radius: 8px; overflow: hidden; }
   .vorschau iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; }
+  /* Tablet / Touch: hochkant untereinander, kein Doppeltipp-Zoom, kein "klebendes" Hover */
+  button, a, .taste { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
