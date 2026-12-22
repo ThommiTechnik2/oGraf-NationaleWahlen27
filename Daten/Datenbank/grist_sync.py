@@ -18,12 +18,14 @@ Konfiguration (JSON, Standard: grist_config.json neben diesem Skript):
   {
     "api_url": "https://grist.example.ch/api",      // Basis-URL der API (bei Teams ggf. .../o/<team>/api)
     "doc_id":  "abc123...",                          // Dokument-ID aus der Grist-URL
-    "api_key_datei": "~/.grist_api_key",             // Datei, die nur den Schlüssel enthält
     "db": "wahlen.sqlite",
     "wahl_jahr": 2027,
     "push_resultate": true
   }
-Der Schlüssel kann statt in einer Datei auch in der Umgebungsvariable GRIST_API_KEY stehen.
+Der Schlüssel steht nicht in dieser Konfiguration, sondern (der Reihe nach geprüft) in der
+Umgebungsvariable GRIST_API_KEY, im Feld "api_key_datei" dieser Konfiguration (eigene Datei
+für dieses Projekt) oder sonst automatisch in ~/.grist_api_key (eine Datei, die nur den
+Schlüssel enthält und für alle oGraf-Projekte denselben Grist-Account bedient).
 Nie den Schlüssel selbst in die Konfiguration oder ins Repository schreiben.
 
 Nur Python-Standardbibliothek, keine Zusatzpakete.
@@ -196,11 +198,15 @@ def konfig_laden(pfad):
     with open(pfad, encoding="utf-8") as f:
         k = json.load(f)
     key = os.environ.get("GRIST_API_KEY")
-    if not key and k.get("api_key_datei"):
-        with open(os.path.expanduser(k["api_key_datei"]), encoding="utf-8") as f:
-            key = f.read().strip()
     if not key:
-        sys.exit("Kein API-Schlüssel: GRIST_API_KEY setzen oder api_key_datei in der Konfiguration angeben.")
+        schluesseldatei = k.get("api_key_datei", "~/.grist_api_key")
+        try:
+            with open(os.path.expanduser(schluesseldatei), encoding="utf-8") as f:
+                key = f.read().strip()
+        except OSError:
+            pass
+    if not key:
+        sys.exit("Kein API-Schlüssel: GRIST_API_KEY setzen, api_key_datei in der Konfiguration angeben oder ~/.grist_api_key anlegen.")
     if "api_key" in k:
         sys.exit("Bitte den Schlüssel nicht in die Konfiguration schreiben, sondern in eine eigene Datei (api_key_datei).")
     db = k.get("db", "wahlen.sqlite")
